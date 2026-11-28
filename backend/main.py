@@ -1,0 +1,826 @@
+import asyncio
+import hashlib
+import hmac
+import json
+import logging
+import os
+import re
+import secrets
+import tempfile
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Literal, Optional
+from urllib.parse import urlparse
+
+import jwt
+from dotenv import load_dotenv
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from google import genai
+from google.genai import types
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pymongo import ASCENDING, AsyncMongoClient
+from pymongo.errors import DuplicateKeyError
+from yt_dlp import YoutubeDL
+
+load_dotenv()
+
+ROOT = Path(__file__).resolve().parent.parent
+MONGODB_URI = os.getenv("MONGODB_URI", "").strip()
+JWT_SECRET = os.getenv("JWT_SECRET") or secrets.token_urlsafe(48)
+JWT_ALGORITHM = "HS256"
+COOKIE_NAME = "reeltotable_session"
+SESSION_DAYS = 7
+MAX_IMPORT_BYTES = 10 * 1024 * 1024
+MAX_VIDEO_BYTES = 100 * 1024 * 1024
+MEAL_TYPE_OPTIONS = ("Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Other")
+DIET_TYPE_OPTIONS = ("Vegetarian", "Non-vegetarian")
+
+app = FastAPI(title="ReelToTable API", version="1.0.0")
+logger = logging.getLogger("reeltotable")
+app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+app.mount("/icons", StaticFiles(directory=ROOT / "icons"), name="icons")
+mongo_client: Optional[AsyncMongoClient] = None
+mongo_db = None
+import_jobs: dict[str, dict] = {}
+
+
+class NutrientFacts(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    energyKcal: float = Field(ge=0)
+    proteinG: float = Field(ge=0)
+    carbohydratesG: float = Field(ge=0)
+    totalFatG: float = Field(ge=0)
+    saturatedFatG: float = Field(ge=0)
+    fiberG: float = Field(ge=0)
+    sugarsG: float = Field(ge=0)
+    sodiumMg: float = Field(ge=0)
+    cholesterolMg: float = Field(ge=0)
+    calciumMg: float = Field(ge=0)
+    ironMg: float = Field(ge=0)
+    magnesiumMg: float = Field(ge=0)
+    potassiumMg: float = Field(ge=0)
+    vitaminCMg: float = Field(ge=0)
+    vitaminDMcg: float = Field(ge=0)
+
+
+NUTRIENT_FIELDS = tuple(NutrientFacts.model_fields)
+NUTRIENT_SCHEMA = types.Schema(
+    type=types.Type.OBJECT,
+    properties={field: types.Schema(type=types.Type.NUMBER) for field in NUTRIENT_FIELDS},
+    required=list(NUTRIENT_FIELDS),
+)
+
+
+class Ingredient(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=200)
+    amount: float = Field(ge=0)
+    unitImp: str = Field(default="", max_length=40)
+    unitMet: str = Field(default="", max_length=40)
+    metricFactor: float = Field(default=1, ge=0)
+    key: str = Field(default="Other", max_length=80)
+    nutrition: Optional[NutrientFacts] = None
+
+
+class ExtractedIngredient(Ingredient):
+    nutrition: NutrientFacts
+
+
+class RecipeStep(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=2000)
+    tip: str = Field(default="", max_length=1000)
+
+
+class RecipeData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=200)
+    creator: str = Field(default="Instagram creator", max_length=120)
+    reelUrl: str = Field(max_length=500)
+    category: str = Field(default="Other", max_length=60)
+    mealType: Optional[Literal["Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Other"]] = None
+    dietType: Optional[Literal["Vegetarian", "Non-vegetarian"]] = None
+    prepTime: str = Field(default="Not specified", max_length=80)
+    servings: float = Field(default=1, gt=0, le=1000)
+    calories: str = Field(default="Not specified", max_length=60)
+    sourceBadges: list[str] = Field(default_factory=list, max_length=5)
+    summary: str = Field(default="", max_length=1000)
+    ingredients: list[Ingredient] = Field(min_length=1, max_length=100)
+    steps: list[RecipeStep] = Field(min_length=1, max_length=100)
+    nutrition: Optional[NutrientFacts] = None
+
+
+class RecipeCreate(RecipeData):
+    pass
+
+
+class NotesUpdate(BaseModel):
+    notes: str = Field(max_length=10000)
+
+
+class SignupRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=256)
+
+
+class LoginRequest(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=256)
+
+
+class ExtractionRequest(BaseModel):
+    url: str = Field(max_length=500)
+
+
+class ExtractedRecipe(RecipeData):
+    ingredients: list[ExtractedIngredient] = Field(min_length=1, max_length=100)
+    mealType: Literal["Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Other"]
+    dietType: Literal["Vegetarian", "Non-vegetarian"]
+
+
+class NutritionEstimateItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    index: int = Field(ge=0)
+    nutrition: NutrientFacts
+
+
+class NutritionEstimates(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ingredients: list[NutritionEstimateItem]
+
+
+RECIPE_OUTPUT_SCHEMA = types.Schema(
+    type=types.Type.OBJECT,
+    properties={
+        "title": types.Schema(type=types.Type.STRING),
+        "creator": types.Schema(type=types.Type.STRING),
+        "reelUrl": types.Schema(type=types.Type.STRING),
+        "category": types.Schema(type=types.Type.STRING),
+        "mealType": types.Schema(type=types.Type.STRING, enum=list(MEAL_TYPE_OPTIONS)),
+        "dietType": types.Schema(type=types.Type.STRING, enum=list(DIET_TYPE_OPTIONS)),
+        "prepTime": types.Schema(type=types.Type.STRING),
+        "servings": types.Schema(type=types.Type.NUMBER),
+        "calories": types.Schema(type=types.Type.STRING),
+        "sourceBadges": types.Schema(
+            type=types.Type.ARRAY,
+            items=types.Schema(type=types.Type.STRING),
+        ),
+        "summary": types.Schema(type=types.Type.STRING),
+        "ingredients": types.Schema(
+            type=types.Type.ARRAY,
+            items=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "name": types.Schema(type=types.Type.STRING),
+                    "amount": types.Schema(type=types.Type.NUMBER),
+                    "unitImp": types.Schema(type=types.Type.STRING),
+                    "unitMet": types.Schema(type=types.Type.STRING),
+                    "metricFactor": types.Schema(type=types.Type.NUMBER),
+                    "key": types.Schema(type=types.Type.STRING),
+                    "nutrition": NUTRIENT_SCHEMA,
+                },
+                required=["name", "amount", "unitImp", "unitMet", "metricFactor", "key", "nutrition"],
+            ),
+        ),
+        "steps": types.Schema(
+            type=types.Type.ARRAY,
+            items=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "text": types.Schema(type=types.Type.STRING),
+                    "tip": types.Schema(type=types.Type.STRING),
+                },
+                required=["text", "tip"],
+            ),
+        ),
+    },
+    required=[
+        "title",
+        "creator",
+        "reelUrl",
+        "category",
+        "mealType",
+        "dietType",
+        "prepTime",
+        "servings",
+        "calories",
+        "sourceBadges",
+        "summary",
+        "ingredients",
+        "steps",
+    ],
+)
+
+NUTRITION_ESTIMATION_SCHEMA = types.Schema(
+    type=types.Type.OBJECT,
+    properties={
+        "ingredients": types.Schema(
+            type=types.Type.ARRAY,
+            items=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "index": types.Schema(type=types.Type.INTEGER),
+                    "nutrition": NUTRIENT_SCHEMA,
+                },
+                required=["index", "nutrition"],
+            ),
+        ),
+    },
+    required=["ingredients"],
+)
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def total_nutrients(ingredients: list[dict]) -> dict:
+    return {
+        field: round(
+            sum(float(ingredient["nutrition"][field]) for ingredient in ingredients),
+            2,
+        )
+        for field in NUTRIENT_FIELDS
+    }
+
+
+def infer_meal_type(recipe: dict) -> str:
+    if recipe.get("mealType") in MEAL_TYPE_OPTIONS:
+        return recipe["mealType"]
+    text = " ".join(
+        str(recipe.get(field, ""))
+        for field in ("title", "category", "summary")
+    ).lower()
+    if re.search(r"\b(dessert|brownie|cake|cookie|pudding|ice cream|pastry|cupcake|cheesecake|fudge|tart)\b", text):
+        return "Dessert"
+    if re.search(r"\b(breakfast|brunch|shakshuka|pancake|waffle|oatmeal|omelet|omelette)\b", text):
+        return "Breakfast"
+    if re.search(r"\b(snack|appetizer|starter|chaat)\b", text):
+        return "Snack"
+    if re.search(r"\b(lunch|wrap|sandwich|salad|dal|curry|rice bowl)\b", text):
+        return "Lunch"
+    if re.search(r"\b(dinner|supper)\b", text):
+        return "Dinner"
+    return "Other"
+
+
+def infer_diet_type(recipe: dict) -> str:
+    if recipe.get("dietType") in DIET_TYPE_OPTIONS:
+        return recipe["dietType"]
+    ingredients = recipe.get("ingredients", [])
+    text = " ".join(
+        f"{item.get('name', '')} {item.get('key', '')}" for item in ingredients
+    ).lower()
+    if re.search(
+        r"\b(chicken|turkey|duck|beef|pork|lamb|mutton|veal|bacon|ham|sausage|"
+        r"fish|prawn|shrimp|crab|lobster|anchovy|meat|egg|eggs)\b",
+        text,
+    ):
+        return "Non-vegetarian"
+    return "Vegetarian"
+
+
+def has_complete_nutrition(recipe: dict) -> bool:
+    totals = recipe.get("nutrition")
+    ingredients = recipe.get("ingredients", [])
+
+    def has_facts(value: object) -> bool:
+        return isinstance(value, dict) and all(
+            isinstance(value.get(field), (int, float)) and value[field] >= 0
+            for field in NUTRIENT_FIELDS
+        )
+
+    return bool(
+        has_facts(totals)
+        and ingredients
+        and all(has_facts(item.get("nutrition")) for item in ingredients)
+    )
+
+
+def validate_reel_url(value: str) -> str:
+    try:
+        parsed = urlparse(value.strip())
+        host = (parsed.hostname or "").lower()
+        if (
+            parsed.scheme != "https"
+            or host not in {"instagram.com", "www.instagram.com", "m.instagram.com"}
+            or parsed.username
+            or parsed.password
+            or parsed.port not in (None, 443)
+        ):
+            raise ValueError
+        match = re.fullmatch(r"/reel/([A-Za-z0-9_-]+)/?", parsed.path)
+        if not match:
+            raise ValueError
+        return f"https://www.instagram.com/reel/{match.group(1)}/"
+    except (ValueError, TypeError):
+        raise HTTPException(
+            status_code=422,
+            detail="Enter a valid public Instagram Reel URL in the form instagram.com/reel/…",
+        )
+
+
+def hash_password(password: str, salt: Optional[bytes] = None) -> str:
+    salt = salt or secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1)
+    return f"{salt.hex()}:{digest.hex()}"
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        salt_hex, digest_hex = stored.split(":", 1)
+        candidate = hashlib.scrypt(
+            password.encode("utf-8"), salt=bytes.fromhex(salt_hex), n=2**14, r=8, p=1
+        )
+        return hmac.compare_digest(candidate.hex(), digest_hex)
+    except (ValueError, TypeError):
+        return False
+
+
+def create_token(user_id: str) -> str:
+    expires = utc_now() + timedelta(days=SESSION_DAYS)
+    return jwt.encode({"sub": user_id, "exp": expires}, JWT_SECRET, algorithm=JWT_ALGORITHM)
+
+
+def set_session_cookie(response: Response, user_id: str) -> None:
+    response.set_cookie(
+        COOKIE_NAME,
+        create_token(user_id),
+        httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="lax",
+        max_age=SESSION_DAYS * 24 * 60 * 60,
+        path="/",
+    )
+
+
+def user_public(user: dict) -> dict:
+    return {"id": str(user["id"]), "name": user["name"], "email": user["email"]}
+
+
+def recipe_public(recipe: dict) -> dict:
+    recipe = dict(recipe)
+    recipe.pop("_id", None)
+    recipe["id"] = str(recipe.get("id", ""))
+    recipe["mealType"] = infer_meal_type(recipe)
+    recipe["dietType"] = infer_diet_type(recipe)
+    if isinstance(recipe.get("createdAt"), datetime):
+        recipe["createdAt"] = recipe["createdAt"].isoformat()
+    return recipe
+
+
+async def find_user_by_email(email: str) -> Optional[dict]:
+    return await mongo_db.users.find_one({"email": email.lower()})
+
+
+async def find_user_by_id(user_id: str) -> Optional[dict]:
+    return await mongo_db.users.find_one({"id": user_id})
+
+
+async def create_user(name: str, email: str, password_hash: str) -> dict:
+    user = {"id": str(uuid.uuid4()), "name": name.strip(), "email": email.lower(), "password_hash": password_hash}
+    await mongo_db.users.insert_one(user)
+    return user
+
+
+async def save_recipe(user_id: str, data: dict) -> dict:
+    recipe = {
+        "id": str(uuid.uuid4()),
+        "userId": user_id,
+        **data,
+        "notes": "",
+        "createdAt": utc_now().isoformat(),
+    }
+    await mongo_db.recipes.insert_one(recipe)
+    return recipe_public(recipe)
+
+
+async def list_recipes(user_id: str) -> list[dict]:
+    cursor = mongo_db.recipes.find({"userId": user_id}).sort("createdAt", -1)
+    return [recipe_public(item) async for item in cursor]
+
+
+async def find_recipe(user_id: str, recipe_id: str) -> Optional[dict]:
+    recipe = await mongo_db.recipes.find_one({"id": recipe_id, "userId": user_id})
+    return recipe_public(recipe) if recipe else None
+
+
+async def update_recipe_notes(user_id: str, recipe_id: str, notes: str) -> bool:
+    result = await mongo_db.recipes.update_one(
+        {"id": recipe_id, "userId": user_id}, {"$set": {"notes": notes}}
+    )
+    return result.matched_count > 0
+
+
+async def update_recipe_nutrition(
+    user_id: str,
+    recipe_id: str,
+    ingredients: list[dict],
+    nutrition: dict,
+    meal_type: str,
+    diet_type: str,
+) -> bool:
+    result = await mongo_db.recipes.update_one(
+        {"id": recipe_id, "userId": user_id},
+        {
+            "$set": {
+                "ingredients": ingredients,
+                "nutrition": nutrition,
+                "calories": f"{nutrition['energyKcal']:.0f} kcal",
+                "mealType": meal_type,
+                "dietType": diet_type,
+            }
+        },
+    )
+    return result.matched_count > 0
+
+
+async def delete_recipe(user_id: str, recipe_id: str) -> bool:
+    result = await mongo_db.recipes.delete_one({"id": recipe_id, "userId": user_id})
+    return result.deleted_count > 0
+
+
+async def authenticated_user(request: Request) -> dict:
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        raise HTTPException(status_code=401, detail="Please sign in to access your cookbook.")
+    try:
+        payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+        user_id = payload.get("sub")
+        if not user_id:
+            raise jwt.InvalidTokenError
+    except jwt.InvalidTokenError:
+        raise HTTPException(status_code=401, detail="Your session expired. Please sign in again.")
+    user = await find_user_by_id(user_id)
+    if not user:
+        raise HTTPException(status_code=401, detail="Your account could not be found. Please sign in again.")
+    return user
+
+
+@app.on_event("startup")
+async def startup() -> None:
+    global mongo_client, mongo_db
+    if not MONGODB_URI:
+        raise RuntimeError("MONGODB_URI is required to start ReelToTable.")
+    mongo_client = AsyncMongoClient(MONGODB_URI, serverSelectionTimeoutMS=5000)
+    await mongo_client.admin.command("ping")
+    mongo_db = mongo_client[os.getenv("MONGODB_DATABASE", "reeltotable")]
+    await mongo_db.users.create_index([("email", ASCENDING)], unique=True)
+    await mongo_db.recipes.create_index([("userId", ASCENDING), ("createdAt", ASCENDING)])
+
+
+@app.on_event("shutdown")
+async def shutdown() -> None:
+    if mongo_client is not None:
+        await mongo_client.close()
+
+
+@app.get("/", include_in_schema=False)
+async def home() -> FileResponse:
+    return FileResponse(ROOT / "index.html")
+
+
+@app.get("/manifest.json", include_in_schema=False)
+async def manifest() -> FileResponse:
+    return FileResponse(ROOT / "manifest.json", media_type="application/manifest+json")
+
+
+@app.get("/sw.js", include_in_schema=False)
+async def service_worker() -> FileResponse:
+    return FileResponse(ROOT / "sw.js", media_type="application/javascript", headers={"Service-Worker-Allowed": "/"})
+
+
+@app.get("/api/health")
+async def health() -> dict:
+    return {"status": "ok"}
+
+
+@app.post("/api/auth/signup")
+async def signup(body: SignupRequest, response: Response) -> dict:
+    try:
+        user = await create_user(body.name, str(body.email), hash_password(body.password))
+    except DuplicateKeyError:
+        raise HTTPException(status_code=409, detail="An account with this email already exists.")
+    set_session_cookie(response, user["id"])
+    return {"user": user_public(user)}
+
+
+@app.post("/api/auth/login")
+async def login(body: LoginRequest, response: Response) -> dict:
+    user = await find_user_by_email(str(body.email))
+    if not user or not verify_password(body.password, user.get("password_hash", "")):
+        raise HTTPException(status_code=401, detail="Email or password is incorrect.")
+    set_session_cookie(response, user["id"])
+    return {"user": user_public(user)}
+
+
+@app.post("/api/auth/logout")
+async def logout(response: Response) -> dict:
+    response.delete_cookie(
+        COOKIE_NAME,
+        path="/",
+        httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="lax",
+    )
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+async def who_am_i(user: dict = Depends(authenticated_user)) -> dict:
+    return {"user": user_public(user)}
+
+
+@app.get("/api/recipes")
+async def get_recipes(user: dict = Depends(authenticated_user)) -> dict:
+    return {"recipes": await list_recipes(user["id"])}
+
+
+@app.post("/api/recipes", status_code=201)
+async def create_recipe(body: RecipeCreate, user: dict = Depends(authenticated_user)) -> dict:
+    data = body.model_dump()
+    data["reelUrl"] = validate_reel_url(data["reelUrl"])
+    return {"recipe": await save_recipe(user["id"], data)}
+
+
+@app.patch("/api/recipes/{recipe_id}/notes")
+async def patch_notes(
+    recipe_id: str, body: NotesUpdate, user: dict = Depends(authenticated_user)
+) -> dict:
+    if not await update_recipe_notes(user["id"], recipe_id, body.notes):
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    return {"ok": True, "notes": body.notes}
+
+
+async def estimate_saved_recipe_nutrition(recipe: dict) -> dict:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Nutrition estimates require GEMINI_API_KEY.")
+    ingredients = recipe.get("ingredients", [])
+    prompt = (
+        "Estimate the nutrients for every ingredient in this recipe. Each returned estimate must be for the "
+        "entire quantity and unit shown, not per 100 g. Use amount and unitImp as the primary quantity; unitMet "
+        "is an equivalent conversion, not an additional amount. Preserve the exact input order and use each zero-based "
+        "index exactly once. Use realistic nutrition estimates; use 0 for nutrients not present or amounts that "
+        "are unknown. Return all requested fields as non-negative numbers. These are approximate food estimates.\n\n"
+        f"Recipe servings: {recipe.get('servings', 1)}\n"
+        f"Ingredients: {json.dumps([{key: item.get(key) for key in ('name', 'amount', 'unitImp', 'unitMet')} for item in ingredients], ensure_ascii=False)}"
+    )
+    client = genai.Client(api_key=api_key)
+    try:
+        result = await asyncio.to_thread(
+            client.models.generate_content,
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=NUTRITION_ESTIMATION_SCHEMA,
+            ),
+        )
+        parsed = result.parsed
+        if isinstance(parsed, NutritionEstimates):
+            estimates = parsed
+        elif parsed is not None:
+            estimates = NutritionEstimates.model_validate(parsed)
+        else:
+            estimates = NutritionEstimates.model_validate_json(result.text)
+        if sorted(item.index for item in estimates.ingredients) != list(range(len(ingredients))):
+            raise ValueError("Gemini returned an incomplete nutrition estimate.")
+        for item in estimates.ingredients:
+            ingredients[item.index]["nutrition"] = item.nutrition.model_dump()
+        recipe["nutrition"] = total_nutrients(ingredients)
+        recipe["calories"] = f"{recipe['nutrition']['energyKcal']:.0f} kcal"
+        return recipe
+    except HTTPException:
+        raise
+    except Exception as exc:
+        logger.exception("Saved recipe nutrition estimation failed")
+        raise HTTPException(status_code=502, detail="Could not estimate nutrition for this recipe.") from exc
+
+
+@app.post("/api/recipes/{recipe_id}/nutrition")
+async def calculate_saved_recipe_nutrition(
+    recipe_id: str, user: dict = Depends(authenticated_user)
+) -> dict:
+    recipe = await find_recipe(user["id"], recipe_id)
+    if not recipe:
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    if has_complete_nutrition(recipe):
+        return {"recipe": recipe}
+    recipe = await estimate_saved_recipe_nutrition(recipe)
+    if not await update_recipe_nutrition(
+        user["id"],
+        recipe_id,
+        recipe["ingredients"],
+        recipe["nutrition"],
+        recipe["mealType"],
+        recipe["dietType"],
+    ):
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    return {"recipe": recipe}
+
+
+@app.delete("/api/recipes/{recipe_id}")
+async def remove_recipe(recipe_id: str, user: dict = Depends(authenticated_user)) -> dict:
+    if not await delete_recipe(user["id"], recipe_id):
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    return {"ok": True}
+
+
+def fetch_reel(url: str, folder: str) -> tuple[dict, str]:
+    output = str(Path(folder) / "reel.%(ext)s")
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "noplaylist": True,
+        "format": "best[ext=mp4]/best",
+        "max_filesize": MAX_VIDEO_BYTES,
+        "outtmpl": output,
+        "restrictfilenames": True,
+        "socket_timeout": 20,
+    }
+    with YoutubeDL(options) as downloader:
+        info = downloader.extract_info(url, download=True)
+        path = downloader.prepare_filename(info)
+    if not Path(path).exists():
+        candidates = list(Path(folder).glob("reel.*"))
+        if not candidates:
+            raise RuntimeError("Instagram did not provide a downloadable video.")
+        path = str(candidates[0])
+    if Path(path).stat().st_size > MAX_VIDEO_BYTES:
+        raise RuntimeError("The Reel video is too large to process (100 MB maximum).")
+    return info, path
+
+
+async def extract_recipe(url: str) -> dict:
+    url = validate_reel_url(url)
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Recipe extraction is not configured. Set GEMINI_API_KEY on the server.")
+    try:
+        with tempfile.TemporaryDirectory(prefix="reeltotable-") as temp_dir:
+            metadata, video_path = await asyncio.to_thread(fetch_reel, url, temp_dir)
+            caption = (metadata.get("description") or "").strip()
+            creator = metadata.get("uploader") or metadata.get("channel") or "Instagram creator"
+            schema = {
+                "title": "Extract a concise recipe title.",
+                "creator": creator[:120],
+                "reelUrl": url,
+            }
+            prompt = (
+                "Extract a complete recipe from this Instagram Reel. Use the caption text and the attached video: "
+                "listen for spoken ingredients and instructions, and read brief on-screen text. Combine all evidence, "
+                "deduplicate ingredients and preserve quantities/units. For every ingredient, estimate the nutrients "
+                "for amount and unitImp as the full quantity (not per 100 g); unitMet is an equivalent conversion, "
+                "not an additional amount. Include energyKcal, proteinG, carbohydratesG, "
+                "totalFatG, saturatedFatG, fiberG, sugarsG, sodiumMg, cholesterolMg, calciumMg, ironMg, magnesiumMg, "
+                "potassiumMg, vitaminCMg, and vitaminDMcg. These values are approximate estimates, not laboratory "
+                "measurements. If an ingredient quantity is unknown, use amount 0 and zero for its nutrient values; "
+                "do not invent an amount. "
+                "Set mealType to exactly one of Breakfast, Lunch, Dinner, Snack, Dessert, or Other. "
+                "Set dietType to Vegetarian or Non-vegetarian; recipes containing meat, fish, poultry, or eggs "
+                "must be Non-vegetarian. "
+                "Use sourceBadges from Caption, Audio Voiceover, and On-Screen Text only when that source is present. "
+                "Use brief actionable steps and useful tips. Provide reasonable metric factors for unit conversions.\n\n"
+                f"Instagram metadata: {json.dumps(schema, ensure_ascii=False)}\n"
+                f"Caption:\n{caption[:20000] or '(No caption provided)'}"
+            )
+            client = genai.Client(api_key=api_key)
+            uploaded = await asyncio.to_thread(
+                client.files.upload, file=video_path, config={"display_name": "reeltotable-reel"}
+            )
+            try:
+                status = str(getattr(uploaded, "state", "")).upper()
+                for _ in range(60):
+                    if "PROCESSING" not in status:
+                        break
+                    await asyncio.sleep(2)
+                    uploaded = await asyncio.to_thread(client.files.get, name=uploaded.name)
+                    status = str(getattr(uploaded, "state", "")).upper()
+                if "FAILED" in status:
+                    raise RuntimeError("Google Gemini could not process the uploaded Reel video.")
+                result = await asyncio.to_thread(
+                    client.models.generate_content,
+                    model="gemini-2.5-flash",
+                    contents=[prompt, uploaded],
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=RECIPE_OUTPUT_SCHEMA,
+                    ),
+                )
+                parsed = result.parsed
+                recipe = parsed.model_dump() if isinstance(parsed, ExtractedRecipe) else ExtractedRecipe.model_validate_json(result.text).model_dump()
+                recipe["reelUrl"] = url
+                recipe["creator"] = recipe.get("creator") or creator
+                if caption and "Caption" not in recipe["sourceBadges"]:
+                    recipe["sourceBadges"].append("Caption")
+                recipe["nutrition"] = total_nutrients(recipe["ingredients"])
+                recipe["calories"] = f"{recipe['nutrition']['energyKcal']:.0f} kcal"
+                return recipe
+            finally:
+                if getattr(uploaded, "name", None):
+                    try:
+                        await asyncio.to_thread(client.files.delete, name=uploaded.name)
+                    except Exception:
+                        logger.warning("Unable to remove temporary Gemini upload %s", uploaded.name)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        message = str(exc).lower()
+        if any(term in message for term in ("private", "login required", "sign in", "not available")):
+            raise HTTPException(
+                status_code=422,
+                detail="This Reel is private or unavailable. Use a public Reel that Instagram allows yt-dlp to access.",
+            )
+        logger.exception("Reel extraction failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Could not extract this Reel. Check that it is public and try again.",
+        )
+
+
+@app.post("/api/extract-reel")
+async def extract_endpoint(
+    body: ExtractionRequest, user: dict = Depends(authenticated_user)
+) -> dict:
+    del user
+    return await extract_recipe(body.url)
+
+
+def urls_in_export(value) -> list[str]:
+    found = set()
+    if isinstance(value, dict):
+        for item in value.values():
+            found.update(urls_in_export(item))
+    elif isinstance(value, list):
+        for item in value:
+            found.update(urls_in_export(item))
+    elif isinstance(value, str):
+        for candidate in re.findall(
+            r"https?://(?:www\.)?instagram\.com/reel/[A-Za-z0-9_-]+/?(?:\?[^\s\"'<>]*)?",
+            value,
+            flags=re.IGNORECASE,
+        ):
+            try:
+                found.add(validate_reel_url(candidate))
+            except HTTPException:
+                continue
+    return sorted(found)
+
+
+async def run_import_job(job_id: str, urls: list[str], user_id: str) -> None:
+    job = import_jobs[job_id]
+    job["status"] = "processing"
+    for url in urls:
+        try:
+            data = await extract_recipe(url)
+            await save_recipe(user_id, data)
+            job["completed"] += 1
+        except Exception as exc:
+            job["errors"].append({"url": url, "message": str(exc.detail) if isinstance(exc, HTTPException) else "Extraction failed."})
+        finally:
+            job["processed"] += 1
+    job["status"] = "completed"
+
+
+@app.post("/api/import-json", status_code=202)
+async def import_json(
+    background_tasks: BackgroundTasks,
+    file: UploadFile = File(...),
+    user: dict = Depends(authenticated_user),
+) -> dict:
+    content = await file.read(MAX_IMPORT_BYTES + 1)
+    if len(content) > MAX_IMPORT_BYTES:
+        raise HTTPException(status_code=413, detail="The saved_posts.json file exceeds the 10 MB limit.")
+    try:
+        export = json.loads(content)
+    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
+        raise HTTPException(status_code=400, detail="Upload a valid Instagram saved_posts.json export.")
+    urls = urls_in_export(export)
+    if not urls:
+        raise HTTPException(status_code=400, detail="No Instagram Reel links were found in this export.")
+    job_id = str(uuid.uuid4())
+    import_jobs[job_id] = {
+        "id": job_id,
+        "userId": user["id"],
+        "status": "queued",
+        "total": len(urls),
+        "processed": 0,
+        "completed": 0,
+        "errors": [],
+    }
+    background_tasks.add_task(run_import_job, job_id, urls, user["id"])
+    return {"importId": job_id, **import_jobs[job_id]}
+
+
+@app.get("/api/import-json/{job_id}")
+async def import_status(job_id: str, user: dict = Depends(authenticated_user)) -> dict:
+    job = import_jobs.get(job_id)
+    if not job or job["userId"] != user["id"]:
+        raise HTTPException(status_code=404, detail="Import job not found or expired.")
+    return {key: value for key, value in job.items() if key != "userId"}

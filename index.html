@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ReelToTable — Instagram Reel Recipe Book</title>
+  <meta name="theme-color" content="#C85A32" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ReelToTable" />
+
+  <!-- Google Fonts: Playfair Display (Editorial), Plus Jakarta Sans (Clean UI), JetBrains Mono (Timers/Units) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/app.css" />
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <style>
+    /* Theme CSS Variables for seamless live switching */
+    :root,
+    [data-theme="editorial"] {
+      --bg-app: #FAF7F2;
+      --bg-surface: #FFFFFF;
+      --bg-surface-alt: #F3EDE2;
+      --bg-glass: rgba(255, 255, 255, 0.85);
+      --text-primary: #231F1E;
+      --text-secondary: #685F59;
+      --text-muted: #968B84;
+      --accent: #C85A32;
+      --accent-hover: #B04A25;
+      --accent-soft: #F9EAE4;
+      --accent-secondary: #4D7C5B;
+      --border-color: #E6DDD0;
+      --heading-font: 'Playfair Display', serif;
+      --card-shadow: 0 10px 30px -10px rgba(35, 31, 30, 0.08);
+      --card-radius: 1.25rem;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #121316;
+      --bg-surface: #1B1D23;
+      --bg-surface-alt: #242730;
+      --bg-glass: rgba(27, 29, 35, 0.85);
+      --text-primary: #F4F4F6;
+      --text-secondary: #A6ACB8;
+      --text-muted: #6E7482;
+      --accent: #F59E0B;
+      --accent-hover: #D97706;
+      --accent-soft: rgba(245, 158, 11, 0.15);
+      --accent-secondary: #38BDF8;
+      --border-color: #2C303B;
+      --heading-font: 'Plus Jakarta Sans', sans-serif;
+      --card-shadow: 0 14px 34px -10px rgba(0, 0, 0, 0.55);
+      --card-radius: 1rem;
+    }
+
+    [data-theme="bento"] {
+      --bg-app: #F3F4F6;
+      --bg-surface: #FFFFFF;
+      --bg-surface-alt: #F9FAFB;
+      --bg-glass: rgba(255, 255, 255, 0.92);
+      --text-primary: #111827;
+      --text-secondary: #4B5563;
+      --text-muted: #9CA3AF;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: #ECFDF5;
+      --accent-secondary: #2563EB;
+      --border-color: #E5E7EB;
+      --heading-font: 'Plus Jakarta Sans', sans-serif;
+      --card-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --card-radius: 0.875rem;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .theme-surface {
+      background-color: var(--bg-surface);
+      border-color: var(--border-color);
+      box-shadow: var(--card-shadow);
+      border-radius: var(--card-radius);
+      transition: all 0.3s ease;
+    }
+
+    .theme-surface-alt {
+      background-color: var(--bg-surface-alt);
+      border-color: var(--border-color);
+    }
+
+    .theme-glass {
+      background-color: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-color: var(--border-color);
+    }
+
+    .theme-heading {
+      font-family: var(--heading-font);
+    }
+
+    .theme-text-secondary {
+      color: var(--text-secondary);
+    }
+
+    .theme-text-muted {
+      color: var(--text-muted);
+    }
+
+    .theme-accent-bg {
+      background-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .theme-accent-bg:hover {
+      background-color: var(--accent-hover);
+    }
+
+    [data-theme="dark"] .theme-accent-bg {
+      color: #121316;
+      font-weight: 700;
+    }
+
+    .theme-accent-soft {
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .theme-border {
+      border-color: var(--border-color);
+    }
+
+    /* Hide scrollbar for horizontal chips */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-orange-900">
+
+  <!-- ===================================================================== -->
+  <!-- 1. TOP UI THEME & LAYOUT SWITCHER BAR                                 -->
+  <!-- ===================================================================== -->
+  <div class="sticky top-0 z-40 bg-zinc-950 text-white border-b border-zinc-800 px-3 py-2.5 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-medium">
+        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/20 text-amber-400">
+          <i class="fa-solid fa-palette text-xs"></i>
+        </span>
+        <span class="text-zinc-300">Choose Your Preferred UI Style:</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 w-full sm:w-auto justify-center">
+        <button onclick="setTheme('editorial')" id="btn-theme-editorial"
+          class="theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#C85A32] text-white shadow">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#FAF7F2] border border-black/20"></span>
+          <span>1. Warm Editorial</span>
+        </button>
+        <button onclick="setTheme('dark')" id="btn-theme-dark"
+          class="theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
+          <span>2. Dark Kitchen</span>
+        </button>
+        <button onclick="setTheme('bento')" id="btn-theme-bento"
+          class="theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+          <span>3. Crisp Bento</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN APP NAVBAR (PWA Install + Bulk Import + Login/Logout)         -->
+  <!-- ===================================================================== -->
+  <header class="theme-glass border-b sticky top-[49px] sm:top-[45px] z-30 transition-colors">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeRecipeModal()">
+        <div class="w-10 h-10 rounded-xl theme-accent-bg flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-utensils text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <span class="theme-heading font-bold text-lg sm:text-xl tracking-tight">ReelToTable</span>
+            <span class="text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded theme-accent-soft">PWA</span>
+          </div>
+          <p class="text-[11px] theme-text-muted hidden sm:block">Instagram Reels → Structured Cookbook</p>
+        </div>
+      </div>
+
+      <!-- Right Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Add to Home Screen Button -->
+        <button onclick="openModal('pwa-modal')"
+          class="px-3 py-2 rounded-xl border theme-border theme-surface-alt hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
+          <i class="fa-solid fa-mobile-screen-button text-base" style="color: var(--accent);"></i>
+          <span class="hidden md:inline">Add to Home Screen</span>
+          <span class="md:hidden">Install</span>
+        </button>
+
+        <!-- Bulk JSON Import -->
+        <button onclick="openModal('bulk-modal')"
+          class="px-3 py-2 rounded-xl border theme-border theme-surface-alt hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
+          <i class="fa-brands fa-instagram text-base" style="color: var(--accent);"></i>
+          <span class="hidden lg:inline">Import Saved JSON</span>
+        </button>
+
+        <!-- Auth Section (Dynamic based on login state) -->
+        <div id="auth-header-controls"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3. MAIN CONTENT AREA                                                  -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- HERO & INSTAGRAM REEL URL EXTRACTOR -->
+    <section class="theme-surface border p-5 sm:p-8 relative overflow-hidden">
+      <div class="max-w-3xl mx-auto text-center space-y-3">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold theme-accent-soft">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Multimodal AI Extraction: Caption + Voiceover + On-Screen Text</span>
+        </div>
+        <h1 class="theme-heading text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
+          Turn Saved Instagram Reels into an Organized Cookbook
+        </h1>
+        <p class="theme-text-secondary text-sm sm:text-base max-w-2xl mx-auto">
+          Paste any Instagram Reel link below. Even if the creator only spoke the measurements aloud or flashed text for 2 seconds, we extract every ingredient and step cleanly.
+        </p>
+
+        <!-- Paste URL Input Bar -->
+        <form onsubmit="handleReelExtract(event)" class="mt-5 flex flex-col sm:flex-row gap-2.5 max-w-2xl mx-auto">
+          <div class="relative flex-1">
+            <span class="absolute inset-y-0 left-3.5 flex items-center theme-text-muted">
+              <i class="fa-brands fa-instagram text-lg"></i>
+            </span>
+            <input
+              type="text"
+              id="reel-url-input"
+              placeholder="Paste Instagram Reel URL (e.g., instagram.com/reel/C9xChefTadka...)"
+              class="w-full pl-10 pr-24 py-3.5 rounded-xl border theme-border theme-surface-alt text-sm focus:outline-none focus:ring-2 transition"
+              style="--tw-ring-color: var(--accent);"
+            />
+            <button type="button" onclick="fillSampleReelUrl()"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg theme-accent-soft hover:opacity-80 transition">
+              Sample URL
+            </button>
+          </div>
+          <button type="submit" id="extract-btn"
+            class="theme-accent-bg px-6 py-3.5 rounded-xl font-semibold text-sm shadow-sm flex items-center justify-center gap-2 transition cursor-pointer whitespace-nowrap">
+            <i class="fa-solid fa-bolt"></i>
+            <span>Extract Recipe</span>
+          </button>
+        </form>
+
+        <!-- 3-Layer AI Extraction Progress Pipeline (Hidden until active) -->
+        <div id="extraction-pipeline" class="hidden mt-6 p-4 sm:p-5 rounded-xl border theme-border theme-surface-alt text-left max-w-2xl mx-auto animate-slide-up">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">
+              <i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Analyzing Reel Multimodal Streams...
+            </span>
+            <span id="extract-percent" class="font-mono text-xs font-bold">0%</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-black/10 overflow-hidden mb-4">
+            <div id="extract-progress-bar" class="h-full transition-all duration-500 rounded-full" style="width: 0%; background-color: var(--accent);"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div id="step-caption" class="p-2.5 rounded-lg border theme-border theme-surface flex items-center gap-2 opacity-50 transition-all">
+              <i class="fa-regular fa-closed-captioning text-base" style="color: var(--accent);"></i>
+              <div>
+                <div class="font-semibold">1. Caption & Tags</div>
+                <div class="theme-text-muted text-[11px]">Parsing post description</div>
+              </div>
+            </div>
+            <div id="step-audio" class="p-2.5 rounded-lg border theme-border theme-surface flex items-center gap-2 opacity-50 transition-all">
+              <i class="fa-solid fa-microphone-lines text-base" style="color: var(--accent);"></i>
+              <div>
+                <div class="font-semibold">2. Audio Voiceover</div>
+                <div class="theme-text-muted text-[11px]">Whisper speech-to-text</div>
+              </div>
+            </div>
+            <div id="step-ocr" class="p-2.5 rounded-lg border theme-border theme-surface flex items-center gap-2 opacity-50 transition-all">
+              <i class="fa-solid fa-eye text-base" style="color: var(--accent);"></i>
+              <div>
+                <div class="font-semibold">3. On-Screen Text</div>
+                <div class="theme-text-muted text-[11px]">Keyframes video OCR</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- "WHAT'S IN MY FRIDGE?" FILTER & SEARCH BAR -->
+    <section class="space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <h2 class="theme-heading text-xl sm:text-2xl font-bold flex items-center gap-2">
+            <span>My Saved Recipe Book</span>
+            <span id="recipe-count-badge" class="text-xs font-sans font-bold px-2.5 py-0.5 rounded-full theme-accent-soft">4 Recipes</span>
+          </h2>
+          <p class="text-xs sm:text-sm theme-text-secondary">Tap ingredients in your kitchen to find what you can cook right now.</p>
+        </div>
+
+        <!-- Search & Category Filter -->
+        <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
+          <div class="relative">
+            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 theme-text-muted text-xs"></i>
+            <input type="text" id="search-input" oninput="renderRecipes()"
+              placeholder="Search recipes, creators..."
+              class="w-full sm:w-64 pl-9 pr-4 py-2.5 rounded-xl border theme-border theme-surface text-sm focus:outline-none" />
+          </div>
+          <select id="meal-filter" aria-label="Filter by meal type" onchange="renderRecipes()"
+            class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl border theme-border theme-surface text-sm font-medium focus:outline-none cursor-pointer">
+            <option value="ALL">All meals</option>
+            <option value="Breakfast">Breakfast</option>
+            <option value="Lunch">Lunch</option>
+            <option value="Dinner">Dinner</option>
+            <option value="Snack">Snack</option>
+            <option value="Dessert">Dessert</option>
+            <option value="Other">Other</option>
+          </select>
+          <select id="diet-filter" aria-label="Filter by diet" onchange="renderRecipes()"
+            class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl border theme-border theme-surface text-sm font-medium focus:outline-none cursor-pointer">
+            <option value="ALL">All diets</option>
+            <option value="Vegetarian">Vegetarian</option>
+            <option value="Non-vegetarian">Non-vegetarian</option>
+          </select>
+          <select id="category-filter" onchange="renderRecipes()"
+            aria-label="Filter by cuisine or recipe category"
+            class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl border theme-border theme-surface text-sm font-medium focus:outline-none cursor-pointer">
+            <option value="ALL">All cuisines & tags</option>
+            <option value="Indian">Indian & Desi</option>
+            <option value="Quick Meals">Under 20 Mins</option>
+            <option value="High Protein">High Protein</option>
+            <option value="Dessert">Desserts & Baking</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Fridge Ingredient Chips -->
+      <div class="theme-surface border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap" style="color: var(--accent);">
+          <i class="fa-solid fa-refrigerator"></i>
+          <span>What's in my fridge:</span>
+        </div>
+        <div id="fridge-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 flex-wrap">
+          <!-- Populated dynamically via JS -->
+        </div>
+        <button id="clear-fridge-btn" onclick="clearFridgeFilters()" class="hidden text-xs font-semibold underline theme-text-muted hover:opacity-80 whitespace-nowrap ml-auto">
+          Clear filters
+        </button>
+      </div>
+    </section>
+
+    <!-- RECIPE CARDS GRID -->
+    <section id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Populated dynamically via JS -->
+    </section>
+
+    <!-- EMPTY STATE (When filters match nothing) -->
+    <div id="empty-state" class="hidden theme-surface border p-12 text-center space-y-3">
+      <div class="w-14 h-14 rounded-2xl theme-accent-soft mx-auto flex items-center justify-center text-2xl">
+        <i class="fa-solid fa-bowl-rice"></i>
+      </div>
+      <h3 class="theme-heading text-xl font-bold">No matching recipes found</h3>
+      <p class="text-sm theme-text-secondary max-w-md mx-auto">
+        Try clearing some fridge ingredients or paste a new Instagram Reel URL above to add it to your book!
+      </p>
+      <button onclick="clearFridgeFilters()" class="theme-accent-bg px-4 py-2 rounded-xl text-sm font-semibold">
+        Reset All Filters
+      </button>
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 4. FOOTER                                                             -->
+  <!-- ===================================================================== -->
+  <footer class="border-t theme-border theme-surface mt-12 py-6 px-4 text-center text-xs theme-text-muted">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p><strong>ReelToTable</strong> — Save, organize, and cook recipes from Instagram Reels.</p>
+      <div class="flex items-center gap-4">
+        <button onclick="openModal('pwa-modal')" class="hover:underline">Install PWA Shortcut</button>
+        <button onclick="openModal('bulk-modal')" class="hover:underline">Instagram JSON Export Guide</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 5. RECIPE DETAIL MODAL (Scaling, Unit Toggle, Cook Mode Trigger)      -->
+  <!-- ===================================================================== -->
+  <div id="recipe-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-4xl mx-auto theme-surface border overflow-hidden my-4 animate-slide-up">
+      <div id="recipe-modal-content">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 6. FULLSCREEN HANDS-FREE "COOK MODE" OVERLAY                          -->
+  <!-- ===================================================================== -->
+  <div id="cook-mode-overlay" class="fixed inset-0 z-[60] hidden bg-zinc-950 text-white flex flex-col">
+    <!-- Cook Mode Header -->
+    <div class="px-4 sm:px-8 py-4 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+          Screen Awake: ON
+        </span>
+        <h2 id="cook-mode-title" class="font-bold text-base sm:text-xl truncate max-w-[180px] sm:max-w-md">Recipe Title</h2>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Built-in Kitchen Timer -->
+        <div class="flex items-center gap-1.5 bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-700">
+          <i class="fa-regular fa-clock text-amber-400 text-sm"></i>
+          <span id="kitchen-timer-display" class="font-mono font-bold text-sm sm:text-base text-amber-300">05:00</span>
+          <button onclick="toggleKitchenTimer()" id="kitchen-timer-btn" class="ml-1 px-2 py-0.5 rounded bg-amber-500 text-zinc-950 text-xs font-bold">
+            Start
+          </button>
+          <button onclick="resetKitchenTimer()" class="px-1.5 py-0.5 text-zinc-400 hover:text-white text-xs">
+            <i class="fa-solid fa-rotate-right"></i>
+          </button>
+        </div>
+
+        <button onclick="exitCookMode()" class="px-3.5 py-2 rounded-xl bg-red-500/20 text-red-300 hover:bg-red-500/30 font-semibold text-xs sm:text-sm flex items-center gap-1.5">
+          <i class="fa-solid fa-xmark"></i>
+          <span>Exit</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Cook Mode Body (Split Ingredients + Large Step Focus) -->
+    <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+      <!-- Left: Tap-to-cross ingredients -->
+      <div class="lg:col-span-4 bg-zinc-900/60 border-b lg:border-b-0 lg:border-r border-zinc-800 p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm uppercase tracking-wider font-bold text-zinc-400">Ingredients Checklist</h3>
+          <span id="cook-mode-scale-badge" class="text-xs font-mono bg-zinc-800 px-2 py-0.5 rounded text-amber-400">1x</span>
+        </div>
+        <p class="text-xs text-zinc-500">Tap any item as you prep it.</p>
+        <ul id="cook-mode-ingredients" class="space-y-2.5 text-base sm:text-lg">
+          <!-- Populated dynamically -->
+        </ul>
+      </div>
+
+      <!-- Right: Giant Step-by-Step Instructions -->
+      <div class="lg:col-span-8 p-6 sm:p-10 flex flex-col justify-between">
+        <div class="space-y-6">
+          <div class="flex items-center justify-between">
+            <span id="cook-step-counter" class="text-sm font-mono font-bold text-amber-400 uppercase tracking-widest">Step 1 of 5</span>
+            <div class="flex gap-1.5" id="cook-step-dots"></div>
+          </div>
+
+          <div id="cook-step-text" class="text-2xl sm:text-4xl font-semibold leading-snug text-zinc-100">
+            Step instruction appears here...
+          </div>
+
+          <div id="cook-step-tip" class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm sm:text-base flex items-start gap-3">
+            <i class="fa-solid fa-lightbulb mt-1 text-amber-400"></i>
+            <span id="cook-step-tip-text">Chef tip</span>
+          </div>
+        </div>
+
+        <!-- Bottom Big Touch Controls -->
+        <div class="pt-8 mt-8 border-t border-zinc-800 flex items-center justify-between gap-4">
+          <button onclick="prevCookStep()" id="prev-step-btn"
+            class="flex-1 py-4 px-6 rounded-2xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 font-bold text-base sm:text-lg flex items-center justify-center gap-2 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Previous</span>
+          </button>
+          <button onclick="nextCookStep()" id="next-step-btn"
+            class="flex-1 py-4 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-base sm:text-lg flex items-center justify-center gap-2 transition">
+            <span id="next-step-label">Next Step</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. LOGIN / LOGOUT & ACCOUNT MODAL                                     -->
+  <!-- ===================================================================== -->
+  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-md w-full theme-surface border p-6 sm:p-8 space-y-6 animate-slide-up relative">
+      <button onclick="closeModal('auth-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full theme-surface-alt flex items-center justify-center theme-text-muted hover:opacity-80">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl theme-accent-bg mx-auto flex items-center justify-center text-xl">
+          <i class="fa-solid fa-user-chef fa-utensils"></i>
+        </div>
+        <h3 class="theme-heading text-2xl font-bold" id="auth-modal-title">Welcome Back, Chef</h3>
+        <p class="text-xs sm:text-sm theme-text-secondary">Sign in to sync your saved Instagram Reels across your phone, iPad, and laptop.</p>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div class="grid grid-cols-2 p-1 rounded-xl theme-surface-alt border theme-border text-xs font-bold">
+        <button type="button" onclick="switchAuthTab('login')" id="tab-login" class="py-2 rounded-lg theme-surface shadow-sm">Sign In</button>
+        <button type="button" onclick="switchAuthTab('signup')" id="tab-signup" class="py-2 rounded-lg theme-text-muted">Create Account</button>
+      </div>
+
+      <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+        <div id="signup-name-field" class="hidden">
+          <label class="block text-xs font-semibold mb-1">Your Name</label>
+          <input type="text" id="auth-name" placeholder="e.g., Aarav Sharma" class="w-full px-3.5 py-2.5 rounded-xl border theme-border theme-surface-alt text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Email Address</label>
+          <input type="email" id="auth-email" required autocomplete="email" class="w-full px-3.5 py-2.5 rounded-xl border theme-border theme-surface-alt text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold mb-1">Password</label>
+          <input type="password" id="auth-password" required minlength="8" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border theme-border theme-surface-alt text-sm" />
+        </div>
+        <button type="submit" id="auth-submit-btn" class="w-full theme-accent-bg py-3 rounded-xl font-bold text-sm shadow-sm">
+          Sign In to My Cookbook
+        </button>
+      </form>
+
+      <div class="relative flex py-1 items-center">
+        <div class="flex-grow border-t theme-border"></div>
+        <span class="flex-shrink mx-3 text-[11px] uppercase theme-text-muted">or quick demo</span>
+        <div class="flex-grow border-t theme-border"></div>
+      </div>
+
+      <button onclick="demoLogin()" class="w-full py-2.5 px-4 rounded-xl border theme-border theme-surface-alt text-xs font-semibold hover:opacity-90 flex items-center justify-center gap-2">
+        <i class="fa-solid fa-bolt text-amber-500"></i>
+        <span>Create a temporary "Home Chef" account</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. ADD TO HOME SCREEN (PWA SHORTCUT) MODAL                            -->
+  <!-- ===================================================================== -->
+  <div id="pwa-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="max-w-xl w-full theme-surface border p-6 sm:p-8 space-y-5 animate-slide-up relative my-6">
+      <button onclick="closeModal('pwa-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full theme-surface-alt flex items-center justify-center theme-text-muted">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl theme-accent-bg flex items-center justify-center text-xl shadow">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+        </div>
+        <div>
+          <h3 class="theme-heading text-xl sm:text-2xl font-bold">Add Shortcut to Home Screen</h3>
+          <p class="text-xs sm:text-sm theme-text-secondary">Launch ReelToTable like a native app & share Reels directly to it.</p>
+        </div>
+      </div>
+
+      <!-- Platform Instructions Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+        <div class="p-4 rounded-xl border theme-border theme-surface-alt space-y-2">
+          <div class="font-bold flex items-center gap-2">
+            <i class="fa-brands fa-apple text-lg"></i>
+            <span>iPhone & iPad (Safari)</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-1.5 theme-text-secondary text-xs">
+            <li>Open this website in <strong>Safari</strong>.</li>
+            <li>Tap the <strong>Share</strong> icon <i class="fa-solid fa-arrow-up-from-bracket mx-0.5"></i> at the bottom/top bar.</li>
+            <li>Scroll down and tap <strong>"Add to Home Screen"</strong>.</li>
+            <li>Tap <strong>Add</strong> — the ReelToTable icon appears on your Home Screen!</li>
+          </ol>
+        </div>
+
+        <div class="p-4 rounded-xl border theme-border theme-surface-alt space-y-2">
+          <div class="font-bold flex items-center gap-2">
+            <i class="fa-brands fa-android text-lg text-emerald-500"></i>
+            <span>Android & Desktop Chrome</span>
+          </div>
+          <ol class="list-decimal list-inside space-y-1.5 theme-text-secondary text-xs">
+            <li>Tap the <strong>three dots (⋮)</strong> in Chrome.</li>
+            <li>Select <strong>"Add to Home screen"</strong> or <strong>"Install App"</strong>.</li>
+            <li>Bonus: On Android, ReelToTable appears inside Instagram's <strong>Share Sheet</strong>!</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Interactive Install Simulation Button -->
+      <div class="p-4 rounded-xl theme-accent-soft flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="text-xs">
+          <div class="font-bold">PWA Manifest & Web Share Target Ready</div>
+          <div class="opacity-80">Configured with standalone display mode & custom app icon.</div>
+        </div>
+        <button onclick="triggerPwaInstallToast()" class="theme-accent-bg px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shadow-sm">
+          <i class="fa-solid fa-download mr-1.5"></i>Install ReelToTable
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 9. BULK IMPORT INSTAGRAM SAVED JSON MODAL                             -->
+  <!-- ===================================================================== -->
+  <div id="bulk-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="max-w-lg w-full theme-surface border p-6 sm:p-8 space-y-5 animate-slide-up relative">
+      <button onclick="closeModal('bulk-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full theme-surface-alt flex items-center justify-center theme-text-muted">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+
+      <div class="space-y-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Safe Account Workaround</span>
+        <h3 class="theme-heading text-xl sm:text-2xl font-bold">Bulk Import Instagram Saved Reels</h3>
+        <p class="text-xs sm:text-sm theme-text-secondary">
+          Because Instagram restricts direct API access to your private Saved folder, you can download your official Instagram data export (<code class="font-mono text-xs px-1 py-0.5 rounded theme-surface-alt">saved_posts.json</code>) and drop it here to import dozens of recipe Reels at once.
+        </p>
+      </div>
+
+      <label for="bulk-json-input"
+        class="border-2 border-dashed theme-border rounded-2xl p-8 text-center space-y-2.5 cursor-pointer hover:opacity-80 transition theme-surface-alt block">
+        <i class="fa-solid fa-file-code text-3xl" style="color: var(--accent);"></i>
+        <div class="font-bold text-sm">Choose Instagram <code>saved_posts.json</code></div>
+        <p class="text-xs theme-text-muted">Queues every saved Reel link for recipe extraction</p>
+        <input type="file" id="bulk-json-input" accept=".json,application/json" class="sr-only" onchange="handleBulkJsonImport(event)" />
+      </label>
+      <div id="bulk-import-status" class="hidden text-xs theme-text-secondary"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 10. TOAST NOTIFICATION BANNER                                         -->
+  <!-- ===================================================================== -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[70] hidden bg-zinc-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-zinc-700 text-xs sm:text-sm font-medium flex items-center gap-2.5 animate-slide-up">
+    <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+    <span id="toast-message">Notification</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 11. APPLICATION LOGIC & SAMPLE DATA                                   -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // STATE MANAGEMENT
+    // -----------------------------------------------------------------------
+    let currentUser = null;
+    let authMode = "login";
+
+    let currentTheme = "editorial";
+    let selectedFridgeIngredients = new Set();
+    let activeRecipeId = null;
+    let currentScale = 1;
+    let currentUnitSystem = "imperial"; // 'imperial' (Cups/Spoons) or 'metric' (Grams/ml)
+    let cookStepIndex = 0;
+    let timerSeconds = 300;
+    let timerInterval = null;
+    let timerRunning = false;
+
+    async function apiRequest(path, options = {}) {
+      let response;
+      try {
+        response = await fetch(path, { credentials: "same-origin", ...options });
+      } catch {
+        throw new Error("Cannot reach the ReelToTable backend. Start it with `uvicorn backend.main:app --reload` and try again.");
+      }
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(result.detail || "The request could not be completed.");
+        error.status = response.status;
+        throw error;
+      }
+      return result;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function recipeVisuals(recipe) {
+      const styles = {
+        Indian: ["from-amber-600/90 via-orange-700/85 to-red-800/90", "🥘🌿"],
+        Dessert: ["from-stone-700/90 via-amber-950/90 to-neutral-900/95", "🍫☕"],
+        "High Protein": ["from-emerald-600/85 via-teal-600/80 to-cyan-800/90", "🍗🍋"],
+        "Quick Meals": ["from-rose-600/85 via-red-700/80 to-orange-800/90", "🍳🍅"]
+      };
+      return styles[recipe.category] || ["from-orange-500/85 via-red-600/80 to-amber-700/90", "🍽️"];
+    }
+
+    const MEAL_TYPES = ["Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Other"];
+    const DIET_TYPES = ["Vegetarian", "Non-vegetarian"];
+    const NUTRIENT_DISPLAY = [
+      ["Energy", "energyKcal", "kcal"],
+      ["Protein", "proteinG", "g"],
+      ["Carbohydrates", "carbohydratesG", "g"],
+      ["Total fat", "totalFatG", "g"],
+      ["Saturated fat", "saturatedFatG", "g"],
+      ["Fiber", "fiberG", "g"],
+      ["Sugars", "sugarsG", "g"],
+      ["Sodium", "sodiumMg", "mg"],
+      ["Cholesterol", "cholesterolMg", "mg"],
+      ["Calcium", "calciumMg", "mg"],
+      ["Iron", "ironMg", "mg"],
+      ["Magnesium", "magnesiumMg", "mg"],
+      ["Potassium", "potassiumMg", "mg"],
+      ["Vitamin C", "vitaminCMg", "mg"],
+      ["Vitamin D", "vitaminDMcg", "mcg"]
+    ];
+
+    function recipeMealType(recipe) {
+      if (MEAL_TYPES.includes(recipe.mealType)) return recipe.mealType;
+      const text = `${recipe.title || ""} ${recipe.category || ""} ${recipe.summary || ""}`.toLowerCase();
+      if (/\b(dessert|brownie|cake|cookie|pudding|ice cream|pastry|cupcake|cheesecake|fudge|tart)\b/.test(text)) return "Dessert";
+      if (/\b(breakfast|brunch|shakshuka|pancake|waffle|oatmeal|omelet|omelette)\b/.test(text)) return "Breakfast";
+      if (/\b(snack|appetizer|starter|chaat)\b/.test(text)) return "Snack";
+      if (/\b(lunch|wrap|sandwich|salad|dal|curry|rice bowl)\b/.test(text)) return "Lunch";
+      if (/\b(dinner|supper)\b/.test(text)) return "Dinner";
+      return "Other";
+    }
+
+    function recipeDietType(recipe) {
+      if (DIET_TYPES.includes(recipe.dietType)) return recipe.dietType;
+      const text = (recipe.ingredients || [])
+        .map(ingredient => `${ingredient.name || ""} ${ingredient.key || ""}`)
+        .join(" ")
+        .toLowerCase();
+      return /\b(chicken|turkey|duck|beef|pork|lamb|mutton|veal|bacon|ham|sausage|fish|prawn|shrimp|crab|lobster|anchovy|meat|egg|eggs)\b/.test(text)
+        ? "Non-vegetarian"
+        : "Vegetarian";
+    }
+
+    function hasRecipeNutrition(recipe) {
+      return Boolean(recipe.nutrition) &&
+        NUTRIENT_DISPLAY.every(([, key]) =>
+          recipe.nutrition[key] !== undefined &&
+          recipe.nutrition[key] !== null &&
+          Number.isFinite(Number(recipe.nutrition[key]))
+        ) &&
+        recipe.ingredients.every(ingredient => ingredient.nutrition &&
+          NUTRIENT_DISPLAY.every(([, key]) =>
+            ingredient.nutrition[key] !== undefined &&
+            ingredient.nutrition[key] !== null &&
+            Number.isFinite(Number(ingredient.nutrition[key]))
+          )
+        );
+    }
+
+    const COMMON_FRIDGE_ITEMS = [
+      "Paneer", "Garlic", "Tomatoes", "Ginger", "Butter", "Chickpeas", "Chicken", "Eggs", "Onions", "Spinach", "Lemon"
+    ];
+
+    // Pre-populated realistic recipes demonstrating Caption, Audio, and OCR extraction
+    let recipes = [
+      {
+        id: "rec-1",
+        title: "Crispy Chilli Garlic Paneer",
+        creator: "@ranveer.style.kitchen",
+        reelUrl: "https://www.instagram.com/reel/C8xPaneerChilli/",
+        category: "Indian",
+        mealType: "Snack",
+        dietType: "Vegetarian",
+        prepTime: "20 mins",
+        servings: 2,
+        calories: "410 kcal",
+        sourceBadges: ["Audio Voiceover", "On-Screen Text"],
+        gradient: "from-orange-500/85 via-red-600/80 to-amber-700/90",
+        emoji: "🧀🌶️",
+        summary: "Restaurant-style crispy pan-seared paneer tossed in a sticky, fiery burnt garlic and Kashmiri chilli glaze—extracted from spoken voiceover.",
+        ingredients: [
+          { name: "Paneer (cubed)", amount: 250, unitImp: "g", unitMet: "g", metricFactor: 1, key: "Paneer" },
+          { name: "Garlic (finely minced)", amount: 2, unitImp: "tbsp", unitMet: "g", metricFactor: 15, key: "Garlic" },
+          { name: "Ginger (grated)", amount: 1, unitImp: "tsp", unitMet: "g", metricFactor: 5, key: "Ginger" },
+          { name: "Cornflour (for coating)", amount: 3, unitImp: "tbsp", unitMet: "g", metricFactor: 10, key: "Cornflour" },
+          { name: "Soy sauce", amount: 1.5, unitImp: "tbsp", unitMet: "ml", metricFactor: 15, key: "Soy Sauce" },
+          { name: "Red chilli paste", amount: 1, unitImp: "tbsp", unitMet: "g", metricFactor: 15, key: "Chilli" },
+          { name: "Butter", amount: 1, unitImp: "tbsp", unitMet: "g", metricFactor: 14, key: "Butter" }
+        ],
+        steps: [
+          { text: "Toss cubed paneer with cornflour, a pinch of salt, and 1 tsp water so the coating sticks lightly.", tip: "Don't add too much water—a dry craggy coating turns extra crispy." },
+          { text: "Shallow fry paneer in a hot pan for 2–3 minutes per side until golden and crisp. Remove onto paper towel.", tip: "Avoid overcrowding the pan so steam doesn't soften the crust." },
+          { text: "In the same pan, melt butter and sauté minced garlic and ginger on high heat for 30 seconds until fragrant.", tip: "Keep stirring so the garlic turns golden, not bitter." },
+          { text: "Add soy sauce, chilli paste, and 2 tbsp water. Simmer 45 seconds until glossy, then toss in the crispy paneer and serve immediately.", tip: "Garnish with spring onion greens or toasted sesame seeds." }
+        ]
+      },
+      {
+        id: "rec-2",
+        title: "Dhaba-Style Double Tadka Dal",
+        creator: "@punjabi.rasoi.diaries",
+        reelUrl: "https://www.instagram.com/reel/C9kDalTadka/",
+        category: "Indian",
+        mealType: "Lunch",
+        dietType: "Vegetarian",
+        prepTime: "25 mins",
+        servings: 4,
+        calories: "320 kcal",
+        sourceBadges: ["Caption", "Audio Voiceover"],
+        gradient: "from-amber-500/85 via-yellow-600/80 to-orange-700/90",
+        emoji: "🍲🧄",
+        summary: "Creamy yellow toor-moong dal finished with a smoky ghee, cumin, and whole Kashmiri red chilli tadka.",
+        ingredients: [
+          { name: "Toor & Yellow Moong Dal", amount: 1, unitImp: "cup", unitMet: "g", metricFactor: 200, key: "Lentils" },
+          { name: "Tomatoes (finely chopped)", amount: 2, unitImp: "medium", unitMet: "g", metricFactor: 120, key: "Tomatoes" },
+          { name: "Onions (finely chopped)", amount: 1, unitImp: "large", unitMet: "g", metricFactor: 110, key: "Onions" },
+          { name: "Garlic cloves (sliced)", amount: 6, unitImp: "cloves", unitMet: "g", metricFactor: 3, key: "Garlic" },
+          { name: "Ginger (julienned)", amount: 1, unitImp: "inch", unitMet: "g", metricFactor: 8, key: "Ginger" },
+          { name: "Ghee or Butter", amount: 2, unitImp: "tbsp", unitMet: "g", metricFactor: 14, key: "Butter" }
+        ],
+        steps: [
+          { text: "Rinse dal thoroughly and pressure cook with 3 cups water, turmeric, and salt for 3 whistles until soft.", tip: "Soaking dal for 15 minutes first makes it ultra-creamy." },
+          { text: "Heat 1 tbsp ghee in a kadhai, add cumin seeds, chopped onions, and ginger. Sauté until deep golden brown.", tip: "Browning the onions well gives authentic dhaba depth." },
+          { text: "Add chopped tomatoes and cook until soft and oil separates. Pour in the cooked dal and simmer 5 minutes.", tip: "Add warm water if the dal is thicker than you like." },
+          { text: "For the second tadka: heat remaining ghee, sizzle sliced garlic and Kashmiri chilli powder for 10 seconds, and pour straight over the dal.", tip: "Turn off flame before adding chilli powder so it doesn't burn." }
+        ]
+      },
+      {
+        id: "rec-3",
+        title: "15-Min Lemon Herb Garlic Chicken",
+        creator: "@fitmeal.reels",
+        reelUrl: "https://www.instagram.com/reel/C7pLemonChicken/",
+        category: "High Protein",
+        mealType: "Lunch",
+        dietType: "Non-vegetarian",
+        prepTime: "15 mins",
+        servings: 2,
+        calories: "380 kcal",
+        sourceBadges: ["On-Screen Text"],
+        gradient: "from-emerald-600/85 via-teal-600/80 to-cyan-800/90",
+        emoji: "🍗🍋",
+        summary: "Juicy pan-seared chicken breast bathed in a bright lemon-garlic butter pan sauce. Extracted purely from 2-second on-screen video text.",
+        ingredients: [
+          { name: "Chicken breast (sliced thin)", amount: 350, unitImp: "g", unitMet: "g", metricFactor: 1, key: "Chicken" },
+          { name: "Garlic (minced)", amount: 4, unitImp: "cloves", unitMet: "g", metricFactor: 3, key: "Garlic" },
+          { name: "Fresh Lemon juice", amount: 2, unitImp: "tbsp", unitMet: "ml", metricFactor: 15, key: "Lemon" },
+          { name: "Butter", amount: 1.5, unitImp: "tbsp", unitMet: "g", metricFactor: 14, key: "Butter" },
+          { name: "Baby Spinach", amount: 1, unitImp: "cup", unitMet: "g", metricFactor: 30, key: "Spinach" }
+        ],
+        steps: [
+          { text: "Season thin chicken cutlets with salt, black pepper, paprika, and dried oregano on both sides.", tip: "Pounding chicken to an even 1/2-inch thickness ensures it cooks in 6 minutes." },
+          { text: "Sear chicken in a hot skillet with olive oil for 3–4 minutes per side until golden and cooked through.", tip: "Let chicken rest on a plate while making the pan sauce." },
+          { text: "Lower heat, melt butter, add minced garlic for 30 seconds, then deglaze with lemon juice and 3 tbsp broth/water.", tip: "Scrape the browned bits off the pan—that's pure flavor." },
+          { text: "Toss spinach into the warm sauce until just wilted, return chicken to coat, and serve.", tip: "Pairs wonderfully with crusty bread or steamed rice." }
+        ]
+      },
+      {
+        id: "rec-4",
+        title: "Spiced Shakshuka Skillet Eggs",
+        creator: "@brunch.with.meera",
+        reelUrl: "https://www.instagram.com/reel/C9mShakshuka/",
+        category: "Quick Meals",
+        mealType: "Breakfast",
+        dietType: "Non-vegetarian",
+        prepTime: "18 mins",
+        servings: 2,
+        calories: "310 kcal",
+        sourceBadges: ["Caption", "On-Screen Text"],
+        gradient: "from-rose-600/85 via-red-700/80 to-orange-800/90",
+        emoji: "🍳🍅",
+        summary: "Poached eggs nestled in a smoky cumin-spiced tomato, onion, and garlic sauce—perfect for one-pan breakfasts.",
+        ingredients: [
+          { name: "Eggs", amount: 4, unitImp: "large", unitMet: "large", metricFactor: 1, key: "Eggs" },
+          { name: "Ripe Tomatoes (crushed)", amount: 3, unitImp: "large", unitMet: "g", metricFactor: 140, key: "Tomatoes" },
+          { name: "Onions (diced)", amount: 1, unitImp: "medium", unitMet: "g", metricFactor: 100, key: "Onions" },
+          { name: "Garlic (minced)", amount: 3, unitImp: "cloves", unitMet: "g", metricFactor: 3, key: "Garlic" },
+          { name: "Chickpeas (cooked, optional)", amount: 0.5, unitImp: "cup", unitMet: "g", metricFactor: 85, key: "Chickpeas" }
+        ],
+        steps: [
+          { text: "Sauté diced onions in olive oil for 4 minutes until translucent, then stir in garlic, cumin, and smoked paprika.", tip: "Blooming spices in oil wakes up their aroma." },
+          { text: "Pour in crushed tomatoes and chickpeas; simmer 6–8 minutes until thick enough to hold a spoon trail.", tip: "Season generously with salt and a pinch of sugar if tomatoes are tart." },
+          { text: "Make 4 shallow wells in the sauce and crack an egg into each well.", tip: "Crack each egg into a small bowl first so yolks stay intact." },
+          { text: "Cover with a lid and cook 4–5 minutes until egg whites are set but yolks remain jammy.", tip: "Top with fresh coriander and crumbled feta or paneer." }
+        ]
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // THEME SWITCHER LOGIC
+    // -----------------------------------------------------------------------
+    function setTheme(themeName, silent = false) {
+      if (!["editorial", "dark", "bento"].includes(themeName)) return;
+      currentTheme = themeName;
+      localStorage.setItem("reeltotable-theme", themeName);
+      document.documentElement.setAttribute("data-theme", themeName);
+
+      // Update theme meta color for mobile PWA status bar
+      const themeColors = { editorial: "#C85A32", dark: "#121316", bento: "#059669" };
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", themeColors[themeName]);
+
+      // Update active button styles in top switcher bar
+      document.querySelectorAll(".theme-switch-btn").forEach(btn => {
+        btn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white";
+      });
+
+      const activeBtn = document.getElementById(`btn-theme-${themeName}`);
+      if (themeName === "editorial") {
+        activeBtn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#C85A32] text-white shadow";
+      } else if (themeName === "dark") {
+        activeBtn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#F59E0B] text-zinc-950 font-bold shadow";
+      } else if (themeName === "bento") {
+        activeBtn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#059669] text-white shadow";
+      }
+
+      const labels = {
+        editorial: "Warm Editorial Cookbook",
+        dark: "Sleek Modern Dark Kitchen",
+        bento: "Crisp Minimalist Bento"
+      };
+      if (!silent) showToast(`Switched UI to ${labels[themeName]}`);
+    }
+
+    // -----------------------------------------------------------------------
+    // AUTHENTICATION (LOGIN / LOGOUT)
+    // -----------------------------------------------------------------------
+    function renderAuthHeader() {
+      const container = document.getElementById("auth-header-controls");
+      if (currentUser) {
+        container.innerHTML = `
+          <div class="flex items-center gap-2">
+            <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border theme-border theme-surface-alt">
+              <div class="w-6 h-6 rounded-full theme-accent-bg flex items-center justify-center text-xs font-bold">
+                ${escapeHtml(currentUser.name.charAt(0).toUpperCase())}
+              </div>
+              <span class="text-xs font-semibold">${escapeHtml(currentUser.name)}</span>
+            </div>
+            <button onclick="handleLogout()" title="Log Out"
+              class="px-3 py-2 rounded-xl border theme-border hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span class="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <button onclick="openModal('auth-modal')"
+            class="theme-accent-bg px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2 transition">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Login</span>
+          </button>
+        `;
+      }
+    }
+
+    function switchAuthTab(tab) {
+      authMode = tab;
+      const nameField = document.getElementById("signup-name-field");
+      const nameInput = document.getElementById("auth-name");
+      const title = document.getElementById("auth-modal-title");
+      const btn = document.getElementById("auth-submit-btn");
+      const tabLogin = document.getElementById("tab-login");
+      const tabSignup = document.getElementById("tab-signup");
+
+      if (tab === "signup") {
+        nameField.classList.remove("hidden");
+        nameInput.required = true;
+        document.getElementById("auth-password").autocomplete = "new-password";
+        title.textContent = "Create Your Cookbook";
+        btn.textContent = "Create Account";
+        tabSignup.className = "py-2 rounded-lg theme-surface shadow-sm";
+        tabLogin.className = "py-2 rounded-lg theme-text-muted";
+      } else {
+        nameField.classList.add("hidden");
+        nameInput.required = false;
+        document.getElementById("auth-password").autocomplete = "current-password";
+        title.textContent = "Welcome Back, Chef";
+        btn.textContent = "Sign In to My Cookbook";
+        tabLogin.className = "py-2 rounded-lg theme-surface shadow-sm";
+        tabSignup.className = "py-2 rounded-lg theme-text-muted";
+      }
+    }
+
+    async function finishSignIn(user) {
+      currentUser = { ...user, loggedIn: true };
+      renderAuthHeader();
+      closeModal("auth-modal");
+      try {
+        await loadUserRecipes();
+        showToast(`Signed in as ${currentUser.name}`);
+      } catch (error) {
+        currentUser = null;
+        renderAuthHeader();
+        showToast(error.message);
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const nameInput = document.getElementById("auth-name").value.trim();
+      const password = document.getElementById("auth-password").value;
+      const path = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
+      const body = authMode === "signup" ? { name: nameInput, email, password } : { email, password };
+      const button = document.getElementById("auth-submit-btn");
+      button.disabled = true;
+      try {
+        const result = await apiRequest(path, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        await finishSignIn(result.user);
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function demoLogin() {
+      const password = crypto.randomUUID() + "A1!";
+      const email = `chef-${crypto.randomUUID()}@demo.reeltotable.app`;
+      try {
+        const result = await apiRequest("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "Home Chef", email, password })
+        });
+        await finishSignIn(result.user);
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+
+    async function handleLogout() {
+      try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+      } catch (error) {
+        showToast(error.message);
+        return;
+      }
+      currentUser = null;
+      recipes = [];
+      renderAuthHeader();
+      renderRecipes();
+      showToast("Logged out. Sign in again to sync your cookbook.");
+    }
+
+    // -----------------------------------------------------------------------
+    // FRIDGE INGREDIENT FILTERING
+    // -----------------------------------------------------------------------
+    function renderFridgeChips() {
+      const container = document.getElementById("fridge-chips");
+      container.innerHTML = COMMON_FRIDGE_ITEMS.map(item => {
+        const active = selectedFridgeIngredients.has(item);
+        return `
+          <button onclick="toggleFridgeItem('${item}')"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap flex items-center gap-1.5 ${
+              active
+                ? "theme-accent-bg border-transparent shadow-sm"
+                : "theme-surface-alt theme-border hover:opacity-80"
+            }">
+            ${active ? '<i class="fa-solid fa-check text-[10px]"></i>' : '<i class="fa-solid fa-plus text-[10px] opacity-60"></i>'}
+            <span>${item}</span>
+          </button>
+        `;
+      }).join("");
+
+      updateClearFiltersButton();
+    }
+
+    function updateClearFiltersButton() {
+      const filtersActive = selectedFridgeIngredients.size > 0 ||
+        document.getElementById("search-input").value.trim() ||
+        document.getElementById("category-filter").value !== "ALL" ||
+        document.getElementById("meal-filter").value !== "ALL" ||
+        document.getElementById("diet-filter").value !== "ALL";
+      document.getElementById("clear-fridge-btn").classList.toggle("hidden", !filtersActive);
+    }
+
+    function toggleFridgeItem(item) {
+      if (selectedFridgeIngredients.has(item)) {
+        selectedFridgeIngredients.delete(item);
+      } else {
+        selectedFridgeIngredients.add(item);
+      }
+      renderFridgeChips();
+      renderRecipes();
+    }
+
+    function clearFridgeFilters() {
+      selectedFridgeIngredients.clear();
+      document.getElementById("search-input").value = "";
+      document.getElementById("category-filter").value = "ALL";
+      document.getElementById("meal-filter").value = "ALL";
+      document.getElementById("diet-filter").value = "ALL";
+      renderFridgeChips();
+      renderRecipes();
+    }
+
+    // -----------------------------------------------------------------------
+    // RENDER RECIPES GRID
+    // -----------------------------------------------------------------------
+    function renderRecipes() {
+      const query = document.getElementById("search-input").value.toLowerCase().trim();
+      const category = document.getElementById("category-filter").value;
+      const mealType = document.getElementById("meal-filter").value;
+      const dietType = document.getElementById("diet-filter").value;
+      const grid = document.getElementById("recipes-grid");
+      const emptyState = document.getElementById("empty-state");
+      updateClearFiltersButton();
+
+      const filtered = recipes.filter(rec => {
+        // Search text match
+        const matchesQuery =
+          !query ||
+          rec.title.toLowerCase().includes(query) ||
+          rec.creator.toLowerCase().includes(query) ||
+          rec.ingredients.some(i => i.name.toLowerCase().includes(query));
+
+        // Category match
+        const matchesCategory = category === "ALL" || rec.category === category;
+        const matchesMealType = mealType === "ALL" || recipeMealType(rec) === mealType;
+        const matchesDietType = dietType === "ALL" || recipeDietType(rec) === dietType;
+
+        // Fridge ingredient match (must include all selected fridge chips)
+        const recKeys = rec.ingredients.map(i => i.key);
+        const matchesFridge = Array.from(selectedFridgeIngredients).every(sel => recKeys.includes(sel));
+
+        return matchesQuery && matchesCategory && matchesMealType && matchesDietType && matchesFridge;
+      });
+
+      document.getElementById("recipe-count-badge").textContent = `${filtered.length} Recipe${filtered.length === 1 ? "" : "s"}`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
+      grid.innerHTML = filtered.map(rec => {
+        const matchedCount = rec.ingredients.filter(i => selectedFridgeIngredients.has(i.key)).length;
+        return `
+          <article onclick="openRecipeDetail('${rec.id}')"
+            class="theme-surface border overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-1 transition-all duration-300">
+            <div>
+              <!-- Visual Header Card -->
+              <div class="h-44 bg-gradient-to-br ${rec.gradient} p-5 flex flex-col justify-between text-white relative">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-lg bg-black/30 backdrop-blur-md text-[11px] font-semibold">
+                    ${escapeHtml(rec.category)}
+                  </span>
+                  <span class="px-2.5 py-1 rounded-lg bg-black/30 backdrop-blur-md text-[11px] font-mono">
+                    <i class="fa-regular fa-clock mr-1"></i>${escapeHtml(rec.prepTime)}
+                  </span>
+                </div>
+
+                <div class="flex items-end justify-between">
+                  <div>
+                    <p class="text-xs text-white/80 font-medium">${escapeHtml(rec.creator)}</p>
+                    <h3 class="theme-heading text-xl font-bold leading-snug group-hover:underline">${escapeHtml(rec.title)}</h3>
+                  </div>
+                  <span class="text-3xl drop-shadow">${escapeHtml(rec.emoji)}</span>
+                </div>
+              </div>
+
+              <!-- Body Content -->
+              <div class="p-5 space-y-3.5">
+                <p class="text-xs sm:text-sm theme-text-secondary line-clamp-2">${escapeHtml(rec.summary)}</p>
+
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md theme-surface-alt">${escapeHtml(recipeMealType(rec))}</span>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md theme-surface-alt">${escapeHtml(recipeDietType(rec))}</span>
+                </div>
+
+                <!-- AI Extraction Source Badges -->
+                <div class="flex flex-wrap gap-1.5">
+                  ${rec.sourceBadges.map(badge => `
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md theme-accent-soft flex items-center gap-1">
+                      <i class="fa-solid fa-sparkles text-[9px]"></i>${escapeHtml(badge)}
+                    </span>
+                  `).join("")}
+                </div>
+
+                ${matchedCount > 0 ? `
+                  <div class="text-xs font-semibold text-emerald-600 bg-emerald-500/10 px-2.5 py-1.5 rounded-lg">
+                    <i class="fa-solid fa-check-circle mr-1"></i>Matches ${matchedCount} ingredient${matchedCount > 1 ? "s" : ""} in your fridge!
+                  </div>
+                ` : ""}
+              </div>
+            </div>
+
+            <!-- Card Footer -->
+            <div class="px-5 py-3.5 border-t theme-border theme-surface-alt flex items-center justify-between text-xs font-semibold">
+              <span class="theme-text-muted">${rec.ingredients.length} Ingredients · ${rec.servings} Servings</span>
+              <span style="color: var(--accent);" class="flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                Open Recipe <i class="fa-solid fa-arrow-right"></i>
+              </span>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // -----------------------------------------------------------------------
+    // INSTAGRAM REEL URL EXTRACTION SIMULATION
+    // -----------------------------------------------------------------------
+    function fillSampleReelUrl() {
+      document.getElementById("reel-url-input").value = "https://www.instagram.com/reel/D2zChanaMasalaBowl/";
+    }
+
+    function simulateReelExtractPrototype(e) {
+      e.preventDefault();
+      const input = document.getElementById("reel-url-input");
+      const urlVal = input.value.trim() || "https://www.instagram.com/reel/D2zChanaMasalaBowl/";
+
+      const pipeline = document.getElementById("extraction-pipeline");
+      const bar = document.getElementById("extract-progress-bar");
+      const pct = document.getElementById("extract-percent");
+      const btn = document.getElementById("extract-btn");
+
+      const stepCaption = document.getElementById("step-caption");
+      const stepAudio = document.getElementById("step-audio");
+      const stepOcr = document.getElementById("step-ocr");
+
+      // Reset pipeline UI
+      pipeline.classList.remove("hidden");
+      btn.disabled = true;
+      btn.classList.add("opacity-60");
+      [stepCaption, stepAudio, stepOcr].forEach(el => el.classList.add("opacity-50"));
+
+      bar.style.width = "15%";
+      pct.textContent = "15%";
+      stepCaption.classList.remove("opacity-50");
+
+      setTimeout(() => {
+        bar.style.width = "55%";
+        pct.textContent = "55%";
+        stepAudio.classList.remove("opacity-50");
+      }, 650);
+
+      setTimeout(() => {
+        bar.style.width = "88%";
+        pct.textContent = "88%";
+        stepOcr.classList.remove("opacity-50");
+      }, 1300);
+
+      setTimeout(() => {
+        bar.style.width = "100%";
+        pct.textContent = "100%";
+
+        // Add newly parsed recipe to the top of the cookbook
+        const newRecipe = {
+          id: "rec-" + Date.now(),
+          title: "Smoky Amritsari Chana Masala",
+          creator: "@amritsar.street.eats",
+          reelUrl: urlVal,
+          category: "Indian",
+          prepTime: "22 mins",
+          servings: 3,
+          calories: "365 kcal",
+          sourceBadges: ["Caption", "Audio Voiceover", "On-Screen Text"],
+          gradient: "from-amber-600/90 via-orange-700/85 to-red-800/90",
+          emoji: "🥘🌿",
+          summary: "Rich, dark-spiced Punjabi chickpea curry extracted directly from your pasted Instagram Reel link.",
+          ingredients: [
+            { name: "Boiled Chickpeas (Chana)", amount: 2, unitImp: "cups", unitMet: "g", metricFactor: 170, key: "Chickpeas" },
+            { name: "Tomatoes (pureed)", amount: 2, unitImp: "large", unitMet: "g", metricFactor: 130, key: "Tomatoes" },
+            { name: "Onions (finely grated)", amount: 1, unitImp: "large", unitMet: "g", metricFactor: 110, key: "Onions" },
+            { name: "Ginger-Garlic Paste", amount: 1.5, unitImp: "tbsp", unitMet: "g", metricFactor: 15, key: "Garlic" },
+            { name: "Butter / Ghee", amount: 1.5, unitImp: "tbsp", unitMet: "g", metricFactor: 14, key: "Butter" }
+          ],
+          steps: [
+            { text: "Heat ghee in a heavy pan and sauté grated onions until deep caramelized brown.", tip: "Dark onions give chana masala its signature rich color." },
+            { text: "Stir in ginger-garlic paste, chole masala, roasted cumin, and pureed tomatoes; cook until thick.", tip: "Add 1/4 cup black tea water for authentic Amritsari color!" },
+            { text: "Add boiled chickpeas with a splash of their cooking liquid and simmer 10 minutes.", tip: "Mash a few chickpeas with the back of your spoon to thicken the gravy." }
+          ]
+        };
+
+        recipes.unshift(newRecipe);
+        renderRecipes();
+        input.value = "";
+        btn.disabled = false;
+        btn.classList.remove("opacity-60");
+
+        setTimeout(() => {
+          pipeline.classList.add("hidden");
+          openRecipeDetail(newRecipe.id);
+          showToast("Reel parsed & saved to your cookbook!");
+        }, 450);
+      }, 1950);
+    }
+
+    function simulateBulkJsonImportPrototype() {
+      closeModal("bulk-modal");
+      showToast("Imported 2 new food Reels from saved_posts.json!");
+      const bulkAdded = {
+        id: "rec-bulk-" + Date.now(),
+        title: "Fudgy Espresso Dark Chocolate Brownies",
+        creator: "@bakehouse.reels",
+        reelUrl: "https://www.instagram.com/reel/C5vBrownies/",
+        category: "Dessert",
+        prepTime: "30 mins",
+        servings: 6,
+        calories: "290 kcal",
+        sourceBadges: ["Caption", "On-Screen Text"],
+        gradient: "from-stone-700/90 via-amber-950/90 to-neutral-900/95",
+        emoji: "🍫☕",
+        summary: "Crinkly-top fudgy brownies imported from your Instagram Saved JSON archive.",
+        ingredients: [
+          { name: "Dark Chocolate (70%)", amount: 200, unitImp: "g", unitMet: "g", metricFactor: 1, key: "Chocolate" },
+          { name: "Unsalted Butter", amount: 0.5, unitImp: "cup", unitMet: "g", metricFactor: 225, key: "Butter" },
+          { name: "Eggs (room temp)", amount: 3, unitImp: "large", unitMet: "large", metricFactor: 1, key: "Eggs" },
+          { name: "All-purpose Flour", amount: 0.75, unitImp: "cup", unitMet: "g", metricFactor: 120, key: "Flour" }
+        ],
+        steps: [
+          { text: "Melt dark chocolate and butter together gently until smooth and glossy.", tip: "Let cool slightly before adding to eggs." },
+          { text: "Whisk eggs and sugar for 3 minutes until pale and ribbony—this creates the shiny crinkle top.", tip: "Don't skip whipping the eggs!" },
+          { text: "Fold in melted chocolate and sifted flour, then bake at 175°C (350°F) for 22 minutes.", tip: "Pull out when a toothpick has moist crumbs, not completely dry." }
+        ]
+      };
+      recipes.unshift(bulkAdded);
+      renderRecipes();
+    }
+
+    // -----------------------------------------------------------------------
+    // RECIPE DETAIL VIEW (SCALING & UNIT CONVERSION)
+    // -----------------------------------------------------------------------
+    async function handleReelExtract(e) {
+      e.preventDefault();
+      if (!currentUser) {
+        showToast("Sign in to add recipes to your cookbook.");
+        openModal("auth-modal");
+        return;
+      }
+
+      const input = document.getElementById("reel-url-input");
+      const url = input.value.trim();
+      if (!url) {
+        showToast("Paste an Instagram Reel link first.");
+        return;
+      }
+      const pipeline = document.getElementById("extraction-pipeline");
+      const bar = document.getElementById("extract-progress-bar");
+      const percent = document.getElementById("extract-percent");
+      const button = document.getElementById("extract-btn");
+      const steps = ["step-caption", "step-audio", "step-ocr"].map(id => document.getElementById(id));
+      let progress = 12;
+
+      pipeline.classList.remove("hidden");
+      button.disabled = true;
+      button.classList.add("opacity-60");
+      steps.forEach((step, index) => {
+        step.classList.toggle("opacity-50", index > 0);
+      });
+      bar.style.width = `${progress}%`;
+      percent.textContent = `${progress}%`;
+      const progressTimer = setInterval(() => {
+        progress = Math.min(progress + 4, 88);
+        bar.style.width = `${progress}%`;
+        percent.textContent = `${progress}%`;
+        steps.forEach((step, index) => step.classList.toggle("opacity-50", progress < [12, 42, 68][index]));
+      }, 900);
+
+      try {
+        const extracted = await apiRequest("/api/extract-reel", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const saved = await apiRequest("/api/recipes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(extracted)
+        });
+        const recipe = saved.recipe;
+        const [gradient, emoji] = recipeVisuals(recipe);
+        recipes.unshift({ ...recipe, gradient, emoji });
+        renderRecipes();
+        input.value = "";
+        progress = 100;
+        bar.style.width = "100%";
+        percent.textContent = "100%";
+        setTimeout(() => {
+          pipeline.classList.add("hidden");
+          openRecipeDetail(recipe.id);
+        }, 500);
+        showToast("Recipe extracted and saved to your cookbook.");
+      } catch (error) {
+        showToast(error.message);
+        percent.textContent = "Failed";
+        bar.style.width = `${progress}%`;
+      } finally {
+        clearInterval(progressTimer);
+        button.disabled = false;
+        button.classList.remove("opacity-60");
+      }
+    }
+
+    async function handleBulkJsonImport(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      if (!currentUser) {
+        showToast("Sign in to import saved Reels.");
+        openModal("auth-modal");
+        event.target.value = "";
+        return;
+      }
+
+      const status = document.getElementById("bulk-import-status");
+      status.classList.remove("hidden");
+      status.textContent = "Uploading saved_posts.json…";
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const job = await apiRequest("/api/import-json", { method: "POST", body: formData });
+        while (job.status !== "completed") {
+          status.textContent = `Importing Reels: ${job.processed} / ${job.total} processed, ${job.completed} recipes saved.`;
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          Object.assign(job, await apiRequest(`/api/import-json/${job.importId}`));
+        }
+        await loadUserRecipes();
+        status.textContent = `Import complete: ${job.completed} recipe${job.completed === 1 ? "" : "s"} saved out of ${job.total}.${job.errors.length ? ` ${job.errors.length} could not be extracted.` : ""}`;
+        showToast(status.textContent);
+      } catch (error) {
+        status.textContent = error.message;
+        showToast(error.message);
+      } finally {
+        event.target.value = "";
+      }
+    }
+
+    async function loadUserRecipes() {
+      const result = await apiRequest("/api/recipes");
+      recipes = result.recipes.map(recipe => {
+        const [gradient, emoji] = recipeVisuals(recipe);
+        return { ...recipe, gradient, emoji };
+      });
+      renderRecipes();
+    }
+
+    function formatQuantity(val) {
+      if (Number.isInteger(val)) return val.toString();
+      const rounded = Math.round(val * 100) / 100;
+      return rounded.toString();
+    }
+
+    function openRecipeDetail(id) {
+      activeRecipeId = id;
+      currentScale = 1;
+      currentUnitSystem = "imperial";
+      renderRecipeModal();
+      openModal("recipe-modal");
+      const recipe = recipes.find(item => item.id === id);
+      if (currentUser && recipe && !hasRecipeNutrition(recipe)) {
+        estimateRecipeNutrition(id);
+      }
+    }
+
+    function closeRecipeModal() {
+      closeModal("recipe-modal");
+    }
+
+    function setRecipeScale(scale) {
+      currentScale = scale;
+      renderRecipeModal();
+    }
+
+    function setUnitSystem(system) {
+      currentUnitSystem = system;
+      renderRecipeModal();
+    }
+
+    function renderRecipeModal() {
+      const rec = recipes.find(r => r.id === activeRecipeId);
+      if (!rec) return;
+
+      const scaledServings = Math.round(rec.servings * currentScale * 10) / 10;
+
+      const ingredientsHtml = rec.ingredients.map(ing => {
+        let displayAmt, displayUnit;
+        if (currentUnitSystem === "metric" && ing.unitImp !== ing.unitMet) {
+          displayAmt = formatQuantity(ing.amount * ing.metricFactor * currentScale);
+          displayUnit = ing.unitMet;
+        } else {
+          displayAmt = formatQuantity(ing.amount * currentScale);
+          displayUnit = ing.unitImp;
+        }
+
+        return `
+          <li class="flex items-center justify-between py-2.5 border-b theme-border last:border-b-0 text-sm">
+            <span class="font-medium">${escapeHtml(ing.name)}</span>
+            <span class="font-mono font-bold px-2.5 py-0.5 rounded-lg theme-surface-alt" style="color: var(--accent);">
+              ${escapeHtml(displayAmt)} ${escapeHtml(displayUnit)}
+            </span>
+          </li>
+        `;
+      }).join("");
+
+      const stepsHtml = rec.steps.map((step, idx) => `
+        <div class="p-4 rounded-xl border theme-border theme-surface-alt space-y-1.5">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full theme-accent-bg text-xs font-bold flex items-center justify-center">${idx + 1}</span>
+            <span class="text-xs font-bold uppercase tracking-wider theme-text-muted">Step ${idx + 1}</span>
+          </div>
+          <p class="text-sm sm:text-base leading-relaxed">${escapeHtml(step.text)}</p>
+          ${step.tip ? `<p class="text-xs theme-text-secondary italic pt-1"><i class="fa-solid fa-lightbulb mr-1 text-amber-500"></i>Tip: ${escapeHtml(step.tip)}</p>` : ""}
+        </div>
+      `).join("");
+      const reelUrl = /^https:\/\/(www\.)?instagram\.com\/reel\//i.test(rec.reelUrl) ? rec.reelUrl : "#";
+      const hasNutrition = hasRecipeNutrition(rec);
+      const nutritionHtml = hasNutrition ? `
+        <div class="grid grid-cols-3 gap-x-3 gap-y-2 text-xs sm:text-sm">
+          <span class="font-bold theme-text-muted">Nutrient</span>
+          <span class="text-right font-bold theme-text-muted">Whole recipe</span>
+          <span class="text-right font-bold theme-text-muted">Per serving</span>
+          ${NUTRIENT_DISPLAY.map(([label, key, unit]) => {
+            const whole = Number(rec.nutrition[key] || 0) * currentScale;
+            const perServing = Number(rec.nutrition[key] || 0) / Number(rec.servings || 1);
+            return `
+              <span class="theme-text-secondary">${label}</span>
+              <span class="text-right font-mono">${formatQuantity(Math.round(whole * 100) / 100)} ${unit}</span>
+              <span class="text-right font-mono">${formatQuantity(Math.round(perServing * 100) / 100)} ${unit}</span>
+            `;
+          }).join("")}
+        </div>
+      ` : `
+        <div class="text-sm theme-text-secondary">
+          <p class="mb-3">${rec.nutritionLoading ? "Estimating macros and micronutrients from the ingredient quantities…" : "Nutrition estimates are not available yet. Estimate protein, fiber, minerals, vitamins, and other nutrients for this recipe."}</p>
+          <button onclick="estimateRecipeNutrition('${rec.id}')" ${rec.nutritionLoading ? "disabled" : ""}
+            class="theme-accent-bg px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-60">
+            ${rec.nutritionLoading ? "Estimating…" : "Estimate nutrition"}
+          </button>
+        </div>
+      `;
+
+      document.getElementById("recipe-modal-content").innerHTML = `
+        <!-- Banner -->
+        <div class="bg-gradient-to-br ${rec.gradient} p-6 sm:p-8 text-white relative">
+          <button onclick="closeRecipeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/35 hover:bg-black/50 flex items-center justify-center text-white transition">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2 mb-3">
+            <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-semibold">${escapeHtml(rec.category)}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-semibold">${escapeHtml(recipeMealType(rec))}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-semibold">${escapeHtml(recipeDietType(rec))}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-mono"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(rec.prepTime)}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-mono">${escapeHtml(rec.calories)}</span>
+          </div>
+
+          <h2 class="theme-heading text-2xl sm:text-4xl font-bold mb-2">${escapeHtml(rec.emoji)} ${escapeHtml(rec.title)}</h2>
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-white/90">
+            <span>Saved from <strong>${escapeHtml(rec.creator)}</strong></span>
+            <a href="${escapeHtml(reelUrl)}" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md font-semibold transition">
+              <i class="fa-brands fa-instagram"></i>
+              <span>Watch Original Reel</span>
+              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Action Bar: Cook Mode + Scaler + Unit Toggle -->
+        <div class="p-4 sm:px-8 border-b theme-border theme-surface-alt flex flex-wrap items-center justify-between gap-3">
+          <button onclick="startCookMode('${rec.id}')"
+            class="theme-accent-bg px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow flex items-center gap-2 transition cursor-pointer">
+            <i class="fa-solid fa-fire-burner"></i>
+            <span>Start Hands-Free Cook Mode</span>
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Serving Multiplier -->
+            <div class="flex items-center rounded-xl border theme-border theme-surface p-1 text-xs font-bold">
+              ${[0.5, 1, 2, 3].map(mult => `
+                <button onclick="setRecipeScale(${mult})"
+                  class="px-2.5 py-1 rounded-lg transition ${currentScale === mult ? "theme-accent-bg" : "theme-text-muted"}">
+                  ${mult}x
+                </button>
+              `).join("")}
+            </div>
+
+            <!-- Unit Toggle -->
+            <div class="flex items-center rounded-xl border theme-border theme-surface p-1 text-xs font-bold">
+              <button onclick="setUnitSystem('imperial')"
+                class="px-2.5 py-1 rounded-lg transition ${currentUnitSystem === "imperial" ? "theme-accent-bg" : "theme-text-muted"}">
+                Cups / Spoons
+              </button>
+              <button onclick="setUnitSystem('metric')"
+                class="px-2.5 py-1 rounded-lg transition ${currentUnitSystem === "metric" ? "theme-accent-bg" : "theme-text-muted"}">
+                Grams / ml
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Two-Column Ingredients & Steps -->
+        <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8">
+          <div class="md:col-span-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="theme-heading text-lg font-bold">Ingredients</h3>
+              <span class="text-xs font-semibold theme-accent-soft px-2.5 py-0.5 rounded-full">${scaledServings} Servings</span>
+            </div>
+            <ul class="divide-y theme-border">
+              ${ingredientsHtml}
+            </ul>
+          </div>
+
+          <div class="md:col-span-7 space-y-3">
+            <h3 class="theme-heading text-lg font-bold">Cooking Steps</h3>
+            <div class="space-y-3">
+              ${stepsHtml}
+            </div>
+          </div>
+        </div>
+        <section class="px-6 sm:px-8 pb-6">
+          <div class="rounded-2xl border theme-border theme-surface-alt p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="theme-heading text-lg font-bold">Macros &amp; Micronutrients</h3>
+              <span class="text-[11px] theme-text-muted">AI-generated estimates</span>
+            </div>
+            ${nutritionHtml}
+            <p class="text-[11px] leading-relaxed theme-text-muted">
+              Approximate values based on the listed ingredients and quantities; actual nutrition varies by brand and preparation.
+              Whole-recipe values follow the serving multiplier. Not medical advice.
+            </p>
+          </div>
+        </section>
+        <div class="px-6 sm:px-8 pb-8 space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="theme-heading text-lg font-bold">Kitchen Notes</h3>
+            <button onclick="deleteRecipe('${rec.id}')" class="text-xs font-semibold text-red-600 hover:underline">Delete recipe</button>
+          </div>
+          <textarea id="recipe-notes" maxlength="10000" rows="3" placeholder="Add your kitchen notes, substitutions, or reminders…"
+            class="w-full px-3.5 py-3 rounded-xl border theme-border theme-surface-alt text-sm focus:outline-none">${escapeHtml(rec.notes || "")}</textarea>
+          <button onclick="saveKitchenNotes('${rec.id}')" class="theme-accent-bg px-4 py-2 rounded-xl text-xs font-bold">Save Notes</button>
+        </div>
+      `;
+    }
+
+    async function estimateRecipeNutrition(id) {
+      const recipe = recipes.find(item => item.id === id);
+      if (!recipe || recipe.nutritionLoading) return;
+      if (!currentUser) {
+        showToast("Sign in to calculate and save nutrition estimates.");
+        openModal("auth-modal");
+        return;
+      }
+      recipe.nutritionLoading = true;
+      renderRecipeModal();
+      try {
+        const result = await apiRequest(`/api/recipes/${encodeURIComponent(id)}/nutrition`, { method: "POST" });
+        Object.assign(recipe, result.recipe, { nutritionLoading: false });
+        renderRecipeModal();
+        renderRecipes();
+        showToast("Nutrition estimates added.");
+      } catch (error) {
+        recipe.nutritionLoading = false;
+        renderRecipeModal();
+        showToast(error.message);
+      }
+    }
+
+    async function saveKitchenNotes(id) {
+      if (!currentUser) {
+        showToast("Sign in to save kitchen notes.");
+        openModal("auth-modal");
+        return;
+      }
+      const notes = document.getElementById("recipe-notes").value;
+      try {
+        await apiRequest(`/api/recipes/${encodeURIComponent(id)}/notes`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ notes })
+        });
+        const recipe = recipes.find(item => item.id === id);
+        if (recipe) recipe.notes = notes;
+        showToast("Kitchen notes saved.");
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+
+    async function deleteRecipe(id) {
+      if (!currentUser || !confirm("Delete this recipe from your cookbook?")) return;
+      try {
+        await apiRequest(`/api/recipes/${encodeURIComponent(id)}`, { method: "DELETE" });
+        recipes = recipes.filter(recipe => recipe.id !== id);
+        closeRecipeModal();
+        renderRecipes();
+        showToast("Recipe deleted.");
+      } catch (error) {
+        showToast(error.message);
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // HANDS-FREE COOK MODE OVERLAY
+    // -----------------------------------------------------------------------
+    function startCookMode(id) {
+      activeRecipeId = id;
+      cookStepIndex = 0;
+      const rec = recipes.find(r => r.id === id);
+      if (!rec) return;
+
+      closeRecipeModal();
+      document.getElementById("cook-mode-overlay").classList.remove("hidden");
+      document.getElementById("cook-mode-title").textContent = rec.title;
+      document.getElementById("cook-mode-scale-badge").textContent = `${currentScale}x (${currentUnitSystem === "metric" ? "g/ml" : "cups/spoons"})`;
+
+      // Render interactive checkable ingredients
+      const ingList = document.getElementById("cook-mode-ingredients");
+      ingList.innerHTML = rec.ingredients.map((ing, i) => {
+        const amt = currentUnitSystem === "metric" && ing.unitImp !== ing.unitMet
+          ? `${formatQuantity(ing.amount * ing.metricFactor * currentScale)} ${ing.unitMet}`
+          : `${formatQuantity(ing.amount * currentScale)} ${ing.unitImp}`;
+
+        return `
+          <li onclick="this.classList.toggle('line-through'); this.classList.toggle('opacity-40')"
+            class="p-3 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/70 flex items-center justify-between gap-2 cursor-pointer select-none transition">
+            <span>${ing.name}</span>
+            <span class="font-mono text-sm font-bold text-amber-400">${amt}</span>
+          </li>
+        `;
+      }).join("");
+
+      renderCookStep();
+    }
+
+    function renderCookStep() {
+      const rec = recipes.find(r => r.id === activeRecipeId);
+      if (!rec) return;
+
+      const step = rec.steps[cookStepIndex];
+      document.getElementById("cook-step-counter").textContent = `Step ${cookStepIndex + 1} of ${rec.steps.length}`;
+      document.getElementById("cook-step-text").textContent = step.text;
+      document.getElementById("cook-step-tip-text").textContent = step.tip || "Take your time and taste as you go.";
+
+      // Step progress dots
+      document.getElementById("cook-step-dots").innerHTML = rec.steps.map((_, idx) => `
+        <span class="h-2 rounded-full transition-all ${idx === cookStepIndex ? "w-8 bg-amber-400" : "w-2 bg-zinc-700"}"></span>
+      `).join("");
+
+      document.getElementById("prev-step-btn").disabled = cookStepIndex === 0;
+      document.getElementById("next-step-label").textContent =
+        cookStepIndex === rec.steps.length - 1 ? "Finish Cooking 🎉" : "Next Step";
+    }
+
+    function prevCookStep() {
+      if (cookStepIndex > 0) {
+        cookStepIndex--;
+        renderCookStep();
+      }
+    }
+
+    function nextCookStep() {
+      const rec = recipes.find(r => r.id === activeRecipeId);
+      if (!rec) return;
+      if (cookStepIndex < rec.steps.length - 1) {
+        cookStepIndex++;
+        renderCookStep();
+      } else {
+        exitCookMode();
+        showToast("Bon appétit! Recipe completed.");
+      }
+    }
+
+    function exitCookMode() {
+      document.getElementById("cook-mode-overlay").classList.add("hidden");
+      stopKitchenTimer();
+    }
+
+    // Kitchen Countdown Timer inside Cook Mode
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(timerSeconds / 60)).padStart(2, "0");
+      const secs = String(timerSeconds % 60).padStart(2, "0");
+      document.getElementById("kitchen-timer-display").textContent = `${mins}:${secs}`;
+    }
+
+    function toggleKitchenTimer() {
+      const btn = document.getElementById("kitchen-timer-btn");
+      if (timerRunning) {
+        stopKitchenTimer();
+      } else {
+        timerRunning = true;
+        btn.textContent = "Pause";
+        timerInterval = setInterval(() => {
+          if (timerSeconds > 0) {
+            timerSeconds--;
+            updateTimerDisplay();
+          } else {
+            stopKitchenTimer();
+            showToast("⏰ Kitchen Timer Done!");
+          }
+        }, 1000);
+      }
+    }
+
+    function stopKitchenTimer() {
+      timerRunning = false;
+      clearInterval(timerInterval);
+      const btn = document.getElementById("kitchen-timer-btn");
+      if (btn) btn.textContent = "Start";
+    }
+
+    function resetKitchenTimer() {
+      stopKitchenTimer();
+      timerSeconds = 300;
+      updateTimerDisplay();
+    }
+
+    // -----------------------------------------------------------------------
+    // MODAL & TOAST HELPERS
+    // -----------------------------------------------------------------------
+    function openModal(id) {
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    let deferredInstallPrompt = null;
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+    });
+
+    async function triggerPwaInstallToast() {
+      closeModal("pwa-modal");
+      if (!deferredInstallPrompt) {
+        showToast("Use your browser’s Install App or Add to Home Screen option.");
+        return;
+      }
+      await deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      showToast(choice.outcome === "accepted" ? "ReelToTable is installing." : "Installation was dismissed.");
+      deferredInstallPrompt = null;
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 3200);
+    }
+
+    // -----------------------------------------------------------------------
+    // INITIALIZE APP
+    // -----------------------------------------------------------------------
+    window.addEventListener("DOMContentLoaded", () => {
+      setTheme(localStorage.getItem("reeltotable-theme") || "editorial", true);
+      renderAuthHeader();
+      renderFridgeChips();
+      renderRecipes();
+      const shareParams = new URLSearchParams(window.location.search);
+      const sharedContent = `${shareParams.get("url") || ""} ${shareParams.get("text") || ""}`;
+      const reelMatch = sharedContent.match(/https?:\/\/(?:www\.)?instagram\.com\/reel\/[A-Za-z0-9_-]+\/?/i);
+      if (reelMatch) {
+        document.getElementById("reel-url-input").value = reelMatch[0];
+        history.replaceState({}, "", window.location.pathname);
+      }
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(error => console.error("Service worker registration failed:", error));
+      }
+      apiRequest("/api/auth/me")
+        .then(result => finishSignIn(result.user))
+        .catch(error => {
+          if (error.status !== 401) showToast(error.message);
+        });
+    });
+  </script>
+</body>
+</html>
