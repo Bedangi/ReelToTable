@@ -186,7 +186,7 @@
   <!-- 2. MAIN APP NAVBAR (PWA Install + Bulk Import + Login/Logout)         -->
   <!-- ===================================================================== -->
   <header class="theme-glass border-b sticky top-[49px] sm:top-[45px] z-30 transition-colors">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-[4rem] py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
       <!-- Brand Logo -->
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeRecipeModal()">
         <div class="w-10 h-10 rounded-xl theme-accent-bg flex items-center justify-center shadow-sm">
@@ -195,24 +195,24 @@
         <div>
           <div class="flex items-center gap-1.5">
             <span class="theme-heading font-bold text-lg sm:text-xl tracking-tight">ReelToTable</span>
-            <span class="text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded theme-accent-soft">PWA</span>
+            <span class="hidden sm:inline text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded theme-accent-soft">PWA</span>
           </div>
           <p class="text-[11px] theme-text-muted hidden sm:block">Instagram Reels → Structured Cookbook</p>
         </div>
       </div>
 
       <!-- Right Action Buttons -->
-      <div class="flex items-center gap-2 sm:gap-3">
+      <div class="ml-auto flex items-center gap-1 sm:gap-3">
         <!-- Add to Home Screen Button -->
-        <button onclick="openModal('pwa-modal')"
+        <button onclick="openModal('pwa-modal')" title="Install ReelToTable" aria-label="Install app"
           class="px-3 py-2 rounded-xl border theme-border theme-surface-alt hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
           <i class="fa-solid fa-mobile-screen-button text-base" style="color: var(--accent);"></i>
           <span class="hidden md:inline">Add to Home Screen</span>
-          <span class="md:hidden">Install</span>
+          <span class="hidden sm:inline md:hidden">Install</span>
         </button>
 
         <!-- Bulk JSON Import -->
-        <button onclick="openModal('bulk-modal')"
+        <button onclick="openModal('bulk-modal')" title="Import saved Instagram JSON" aria-label="Import saved Instagram JSON"
           class="px-3 py-2 rounded-xl border theme-border theme-surface-alt hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
           <i class="fa-brands fa-instagram text-base" style="color: var(--accent);"></i>
           <span class="hidden lg:inline">Import Saved JSON</span>
@@ -942,7 +942,7 @@
       } else {
         container.innerHTML = `
           <button onclick="openModal('auth-modal')"
-            class="theme-accent-bg px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-2 transition">
+            class="theme-accent-bg px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 sm:gap-2 transition">
             <i class="fa-solid fa-right-to-bracket"></i>
             <span>Login</span>
           </button>
