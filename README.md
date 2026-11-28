@@ -38,6 +38,6 @@ Authentication uses an HttpOnly, SameSite=Lax JWT cookie. Extraction and JSON im
 
 Nutrition is estimated by Gemini per ingredient quantity, then totaled for the recipe and per serving. Estimates include energy, macronutrients, sodium, cholesterol, calcium, iron, magnesium, potassium, and vitamins C and D; they are approximate and not medical advice. Missing estimates are calculated automatically when a saved recipe is opened.
 
-Extracted recipes are tagged with a meal type (breakfast, lunch, dinner, snack, or dessert) and diet type. Egg-containing recipes are classified as non-vegetarian. The cookbook filters can combine these tags with the existing search, cuisine/category, and fridge filters; older recipes receive best-effort tags when loaded.
+Extracted recipes are tagged with a meal type (breakfast, lunch, dinner, snack, or dessert) and diet type. Egg-containing recipes are classified as non-vegetarian. The cookbook filters can combine these tags with the existing search, cuisine/category, and fridge filters; fridge filters support custom ingredients, suggest ingredients from saved recipes, and match normalized ingredient names. Older recipes receive best-effort tags when loaded.
 
 The JSON import queue and its progress are held in application memory and run as FastAPI background tasks. Run one app process/instance when using this queue; use a durable external task queue before scaling horizontally or requiring recovery across restarts.

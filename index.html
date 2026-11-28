@@ -354,17 +354,31 @@
       </div>
 
       <!-- Fridge Ingredient Chips -->
-      <div class="theme-surface border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-        <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap" style="color: var(--accent);">
-          <i class="fa-solid fa-refrigerator"></i>
-          <span>What's in my fridge:</span>
+      <div class="theme-surface border p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+          <label for="custom-ingredient-input" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap" style="color: var(--accent);">
+            <i class="fa-solid fa-refrigerator"></i>
+            <span>What's in my fridge:</span>
+          </label>
+          <form onsubmit="addFridgeIngredient(event)" class="flex min-w-0 flex-1 items-center gap-2">
+            <input id="custom-ingredient-input" type="search" maxlength="60" list="fridge-ingredient-suggestions"
+              placeholder="Search or add an ingredient..." aria-label="Search or add a fridge ingredient"
+              class="min-w-0 flex-1 px-3 py-2 rounded-xl border theme-border theme-surface text-sm focus:outline-none focus:ring-2 focus:ring-orange-400/40">
+            <button type="submit" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl theme-accent-bg text-sm font-semibold">
+              <i class="fa-solid fa-plus text-xs"></i>
+              <span>Add</span>
+            </button>
+          </form>
         </div>
-        <div id="fridge-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 sm:pb-0 flex-wrap">
+        <datalist id="fridge-ingredient-suggestions"></datalist>
+        <div id="fridge-chips" class="flex flex-wrap items-center gap-2">
           <!-- Populated dynamically via JS -->
         </div>
-        <button id="clear-fridge-btn" onclick="clearFridgeFilters()" class="hidden text-xs font-semibold underline theme-text-muted hover:opacity-80 whitespace-nowrap ml-auto">
-          Clear filters
-        </button>
+        <div class="flex justify-end">
+          <button id="clear-fridge-btn" onclick="clearFridgeFilters()" class="hidden text-xs font-semibold underline theme-text-muted hover:opacity-80 whitespace-nowrap">
+            Clear filters
+          </button>
+        </div>
       </div>
     </section>
 
@@ -418,16 +432,16 @@
   <!-- ===================================================================== -->
   <div id="cook-mode-overlay" class="fixed inset-0 z-[60] hidden bg-zinc-950 text-white flex flex-col">
     <!-- Cook Mode Header -->
-    <div class="px-4 sm:px-8 py-4 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold">
+    <div class="px-4 sm:px-8 py-3 sm:py-4 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="min-w-0 flex items-center gap-2 sm:gap-3">
+        <span class="shrink-0 inline-flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] sm:text-xs font-bold">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
           Screen Awake: ON
         </span>
-        <h2 id="cook-mode-title" class="font-bold text-base sm:text-xl truncate max-w-[180px] sm:max-w-md">Recipe Title</h2>
+        <h2 id="cook-mode-title" class="min-w-0 font-bold text-base sm:text-xl truncate max-w-[120px] sm:max-w-md">Recipe Title</h2>
       </div>
 
-      <div class="flex items-center gap-2 sm:gap-3">
+      <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
         <!-- Built-in Kitchen Timer -->
         <div class="flex items-center gap-1.5 bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-700">
           <i class="fa-regular fa-clock text-amber-400 text-sm"></i>
@@ -757,8 +771,86 @@
     }
 
     const COMMON_FRIDGE_ITEMS = [
-      "Paneer", "Garlic", "Tomatoes", "Ginger", "Butter", "Chickpeas", "Chicken", "Eggs", "Onions", "Spinach", "Lemon"
+      
     ];
+    const CUSTOM_FRIDGE_STORAGE_KEY = "reeltotable-custom-fridge-ingredients";
+    const INGREDIENT_WORD_ALIASES = {
+      aubergine: "eggplant",
+      aubergines: "eggplant",
+      cilantro: "coriander",
+      courgette: "zucchini",
+      courgettes: "zucchini",
+      garbanzo: "chickpea",
+      garbanzos: "chickpea",
+      chilli: "chili",
+      chillies: "chili",
+      yoghurt: "yogurt"
+    };
+
+    function normalizeIngredientWord(word) {
+      if (INGREDIENT_WORD_ALIASES[word]) return INGREDIENT_WORD_ALIASES[word];
+      if (word === "leaves") return "leaf";
+      if (word.endsWith("ies") && word.length > 4) return word.slice(0, -3) + "y";
+      if (/(ches|shes|xes|zes)$/.test(word)) return word.slice(0, -2);
+      if (word.endsWith("oes") && word.length > 4) return word.slice(0, -2);
+      if (word.endsWith("s") && word.length > 3 && !/(ss|us|is)$/.test(word)) return word.slice(0, -1);
+      return word;
+    }
+
+    function ingredientTokens(value) {
+      return String(value ?? "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/&/g, " and ")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim()
+        .split(/\s+/)
+        .filter(word => word.length > 1)
+        .map(normalizeIngredientWord);
+    }
+
+    function ingredientFilterKey(value) {
+      return ingredientTokens(value).join(" ");
+    }
+
+    function ingredientMatchesSelection(ingredient, selection) {
+      const selectedTokens = ingredientTokens(selection);
+      if (!selectedTokens.length) return false;
+      const recipeTokens = new Set([
+        ...ingredientTokens(ingredient.name),
+        ...ingredientTokens(ingredient.key)
+      ]);
+      return selectedTokens.every(token => recipeTokens.has(token));
+    }
+
+    function loadCustomFridgeIngredients() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CUSTOM_FRIDGE_STORAGE_KEY) || "[]");
+        if (!Array.isArray(saved)) return [];
+        const unique = new Map();
+        saved.forEach(item => {
+          if (typeof item !== "string") return;
+          const value = item.trim().replace(/\s+/g, " ").slice(0, 60);
+          const key = ingredientFilterKey(value);
+          if (key && !unique.has(key)) unique.set(key, value);
+        });
+        return Array.from(unique.values());
+      } catch (error) {
+        console.warn("Could not load custom fridge ingredients from local storage.", error);
+        return [];
+      }
+    }
+
+    function saveCustomFridgeIngredients() {
+      try {
+        localStorage.setItem(CUSTOM_FRIDGE_STORAGE_KEY, JSON.stringify(customFridgeIngredients));
+      } catch (error) {
+        console.warn("Could not save custom fridge ingredients to local storage.", error);
+      }
+    }
+
+    let customFridgeIngredients = loadCustomFridgeIngredients();
 
     // Pre-populated realistic recipes demonstrating Caption, Audio, and OCR extraction
     let recipes = [
@@ -1047,22 +1139,54 @@
     // -----------------------------------------------------------------------
     // FRIDGE INGREDIENT FILTERING
     // -----------------------------------------------------------------------
+    function getFridgeIngredientOptions() {
+      const options = [];
+      const seen = new Set();
+      [...COMMON_FRIDGE_ITEMS, ...customFridgeIngredients].forEach(item => {
+        const key = ingredientFilterKey(item);
+        if (key && !seen.has(key)) {
+          seen.add(key);
+          options.push(item);
+        }
+      });
+      return options;
+    }
+
     function renderFridgeChips() {
       const container = document.getElementById("fridge-chips");
-      container.innerHTML = COMMON_FRIDGE_ITEMS.map(item => {
-        const active = selectedFridgeIngredients.has(item);
+      const options = getFridgeIngredientOptions();
+      container.innerHTML = options.map((item, index) => {
+        const active = selectedFridgeIngredients.has(ingredientFilterKey(item));
         return `
-          <button onclick="toggleFridgeItem('${item}')"
+          <button type="button" data-fridge-item-index="${index}" aria-pressed="${active}"
             class="px-3 py-1.5 rounded-full text-xs font-semibold border transition whitespace-nowrap flex items-center gap-1.5 ${
               active
                 ? "theme-accent-bg border-transparent shadow-sm"
                 : "theme-surface-alt theme-border hover:opacity-80"
             }">
             ${active ? '<i class="fa-solid fa-check text-[10px]"></i>' : '<i class="fa-solid fa-plus text-[10px] opacity-60"></i>'}
-            <span>${item}</span>
+            <span>${escapeHtml(item)}</span>
           </button>
         `;
       }).join("");
+
+      container.querySelectorAll("[data-fridge-item-index]").forEach(button => {
+        button.addEventListener("click", () => {
+          const item = options[Number(button.dataset.fridgeItemIndex)];
+          if (item) toggleFridgeItem(item);
+        });
+      });
+
+      const suggestions = new Map(options.map(item => [ingredientFilterKey(item), item]));
+      recipes.forEach(recipe => {
+        (recipe.ingredients || []).forEach(ingredient => {
+          const name = typeof ingredient.name === "string" ? ingredient.name.trim() : "";
+          const key = ingredientFilterKey(name);
+          if (name && key && !suggestions.has(key)) suggestions.set(key, name);
+        });
+      });
+      document.getElementById("fridge-ingredient-suggestions").innerHTML =
+        Array.from(suggestions.values()).map(item => `<option value="${escapeHtml(item)}"></option>`).join("");
 
       updateClearFiltersButton();
     }
@@ -1077,11 +1201,34 @@
     }
 
     function toggleFridgeItem(item) {
-      if (selectedFridgeIngredients.has(item)) {
-        selectedFridgeIngredients.delete(item);
+      const key = ingredientFilterKey(item);
+      if (!key) return;
+      if (selectedFridgeIngredients.has(key)) {
+        selectedFridgeIngredients.delete(key);
       } else {
-        selectedFridgeIngredients.add(item);
+        selectedFridgeIngredients.add(key);
       }
+      renderFridgeChips();
+      renderRecipes();
+    }
+
+    function addFridgeIngredient(event) {
+      event.preventDefault();
+      const input = document.getElementById("custom-ingredient-input");
+      const value = input.value.trim().replace(/\s+/g, " ");
+      const key = ingredientFilterKey(value);
+      if (!key) return;
+
+      const options = getFridgeIngredientOptions();
+      const existing = options.find(item => ingredientFilterKey(item) === key);
+      const item = existing || value;
+      if (!existing) {
+        customFridgeIngredients.push(item);
+        saveCustomFridgeIngredients();
+      }
+
+      selectedFridgeIngredients.add(ingredientFilterKey(item));
+      input.value = "";
       renderFridgeChips();
       renderRecipes();
     }
