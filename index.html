@@ -151,41 +151,9 @@
 <body class="flex flex-col min-h-screen antialiased selection:bg-orange-200 selection:text-orange-900">
 
   <!-- ===================================================================== -->
-  <!-- 1. TOP UI THEME & LAYOUT SWITCHER BAR                                 -->
+  <!-- 1. MAIN APP NAVBAR                                                     -->
   <!-- ===================================================================== -->
-  <div class="sticky top-0 z-40 bg-zinc-950 text-white border-b border-zinc-800 px-3 py-2.5 shadow-lg">
-    <div class="flex flex-col items-center justify-between gap-2 mx-auto max-w-7xl sm:flex-row">
-      <div class="flex items-center gap-2 text-xs font-medium sm:text-sm">
-        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/20 text-amber-400">
-          <i class="text-xs fa-solid fa-palette"></i>
-        </span>
-        <span class="text-zinc-300">Choose Your Preferred UI Style:</span>
-      </div>
-
-      <div class="flex items-center gap-1.5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 w-full sm:w-auto justify-center">
-        <button onclick="setTheme('editorial')" id="btn-theme-editorial"
-          class="theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#C85A32] text-white shadow">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#FAF7F2] border border-black/20"></span>
-          <span>1. Warm Editorial</span>
-        </button>
-        <button onclick="setTheme('dark')" id="btn-theme-dark"
-          class="theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#F59E0B]"></span>
-          <span>2. Dark Kitchen</span>
-        </button>
-        <button onclick="setTheme('bento')" id="btn-theme-bento"
-          class="theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white">
-          <span class="w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
-          <span>3. Crisp Bento</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===================================================================== -->
-  <!-- 2. MAIN APP NAVBAR (PWA Install + Bulk Import + Login/Logout)         -->
-  <!-- ===================================================================== -->
-  <header class="theme-glass border-b sticky top-[49px] sm:top-[45px] z-30 transition-colors">
+  <header class="theme-glass border-b sticky top-0 z-30 transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-[4rem] py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
       <button type="button" onclick="toggleAppSidebar()" aria-label="Toggle navigation menu" aria-controls="app-sidebar" aria-expanded="false" id="app-sidebar-toggle"
         class="flex items-center justify-center border rounded-lg shrink-0 w-9 h-9 theme-border theme-surface hover:opacity-80">
@@ -213,6 +181,13 @@
           <i class="text-base fa-solid fa-mobile-screen-button" style="color: var(--accent);"></i>
           <span class="hidden md:inline">Add to Home Screen</span>
           <span class="hidden sm:inline md:hidden">Install</span>
+        </button>
+
+        <button type="button" onclick="toggleDayNightTheme()" id="day-night-theme-toggle"
+          title="Switch to night mode" aria-label="Switch to night mode"
+          class="flex items-center justify-center w-10 h-10 transition border rounded-xl theme-border theme-surface-alt hover:opacity-80"
+          aria-pressed="false">
+          <i id="day-night-theme-icon" class="text-base fa-solid fa-sun" aria-hidden="true"></i>
         </button>
 
         <!-- 
@@ -1182,35 +1157,26 @@
     // THEME SWITCHER LOGIC
     // -----------------------------------------------------------------------
     function setTheme(themeName, silent = false) {
-      if (!["editorial", "dark", "bento"].includes(themeName)) return;
+      if (!["editorial", "dark"].includes(themeName)) return;
       currentTheme = themeName;
       localStorage.setItem("reeltotable-theme", themeName);
       document.documentElement.setAttribute("data-theme", themeName);
 
-      // Update theme meta color for mobile PWA status bar
-      const themeColors = { editorial: "#C85A32", dark: "#121316", bento: "#059669" };
+      const themeColors = { editorial: "#C85A32", dark: "#121316" };
       document.querySelector('meta[name="theme-color"]').setAttribute("content", themeColors[themeName]);
 
-      // Update active button styles in top switcher bar
-      document.querySelectorAll(".theme-switch-btn").forEach(btn => {
-        btn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 text-zinc-400 hover:text-white";
-      });
+      const nextMode = themeName === "dark" ? "day" : "night";
+      const toggle = document.getElementById("day-night-theme-toggle");
+      toggle.title = `Switch to ${nextMode} mode`;
+      toggle.setAttribute("aria-label", `Switch to ${nextMode} mode`);
+      toggle.setAttribute("aria-pressed", String(themeName === "dark"));
+      document.getElementById("day-night-theme-icon").className =
+        `text-base fa-solid ${themeName === "dark" ? "fa-moon" : "fa-sun"}`;
+      if (!silent) showToast(`Switched to ${themeName === "dark" ? "Night Mode" : "Day Mode"}`);
+    }
 
-      const activeBtn = document.getElementById(`btn-theme-${themeName}`);
-      if (themeName === "editorial") {
-        activeBtn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#C85A32] text-white shadow";
-      } else if (themeName === "dark") {
-        activeBtn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#F59E0B] text-zinc-950 font-bold shadow";
-      } else if (themeName === "bento") {
-        activeBtn.className = "theme-switch-btn flex-1 sm:flex-initial px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-[#059669] text-white shadow";
-      }
-
-      const labels = {
-        editorial: "Warm Editorial Cookbook",
-        dark: "Sleek Modern Dark Kitchen",
-        bento: "Crisp Minimalist Bento"
-      };
-      if (!silent) showToast(`Switched UI to ${labels[themeName]}`);
+    function toggleDayNightTheme() {
+      setTheme(currentTheme === "dark" ? "editorial" : "dark");
     }
 
     function toggleAppSidebar() {
@@ -2824,7 +2790,8 @@
     // INITIALIZE APP
     // -----------------------------------------------------------------------
     window.addEventListener("DOMContentLoaded", () => {
-      setTheme(localStorage.getItem("reeltotable-theme") || "editorial", true);
+      const savedTheme = localStorage.getItem("reeltotable-theme");
+      setTheme(savedTheme === "dark" ? "dark" : "editorial", true);
       renderAuthHeader();
       updateMealTrackerDate();
       renderCalorieProfile();

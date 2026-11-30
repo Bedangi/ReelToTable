@@ -1,4 +1,4 @@
-const CACHE_NAME = "reeltotable-shell-v9";
+const CACHE_NAME = "reeltotable-shell-v10";
 const APP_SHELL = [
   "/",
   "/manifest.json",
