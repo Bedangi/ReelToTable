@@ -148,16 +148,16 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-orange-200 selection:text-orange-900">
+<body class="flex flex-col min-h-screen antialiased selection:bg-orange-200 selection:text-orange-900">
 
   <!-- ===================================================================== -->
   <!-- 1. TOP UI THEME & LAYOUT SWITCHER BAR                                 -->
   <!-- ===================================================================== -->
   <div class="sticky top-0 z-40 bg-zinc-950 text-white border-b border-zinc-800 px-3 py-2.5 shadow-lg">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-      <div class="flex items-center gap-2 text-xs sm:text-sm font-medium">
+    <div class="flex flex-col items-center justify-between gap-2 mx-auto max-w-7xl sm:flex-row">
+      <div class="flex items-center gap-2 text-xs font-medium sm:text-sm">
         <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/20 text-amber-400">
-          <i class="fa-solid fa-palette text-xs"></i>
+          <i class="text-xs fa-solid fa-palette"></i>
         </span>
         <span class="text-zinc-300">Choose Your Preferred UI Style:</span>
       </div>
@@ -187,14 +187,18 @@
   <!-- ===================================================================== -->
   <header class="theme-glass border-b sticky top-[49px] sm:top-[45px] z-30 transition-colors">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-[4rem] py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+      <button type="button" onclick="toggleAppSidebar()" aria-label="Toggle navigation menu" aria-controls="app-sidebar" aria-expanded="false" id="app-sidebar-toggle"
+        class="flex items-center justify-center border rounded-lg shrink-0 w-9 h-9 theme-border theme-surface hover:opacity-80">
+        <i class="fa-solid fa-bars"></i>
+      </button>
       <!-- Brand Logo -->
-      <div class="flex items-center gap-2.5 cursor-pointer" onclick="closeRecipeModal()">
-        <div class="w-10 h-10 rounded-xl theme-accent-bg flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-utensils text-lg"></i>
+      <div class="mr-auto flex items-center gap-2.5 cursor-pointer" onclick="navigateAppPage('dashboard')">
+        <div class="flex items-center justify-center w-10 h-10 shadow-sm rounded-xl theme-accent-bg">
+          <i class="text-lg fa-solid fa-utensils"></i>
         </div>
         <div>
           <div class="flex items-center gap-1.5">
-            <span class="theme-heading font-bold text-lg sm:text-xl tracking-tight">ReelToTable</span>
+            <span class="text-lg font-bold tracking-tight theme-heading sm:text-xl">ReelToTable</span>
             <span class="hidden sm:inline text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded theme-accent-soft">PWA</span>
           </div>
           <p class="text-[11px] theme-text-muted hidden sm:block">Instagram Reels → Structured Cookbook</p>
@@ -202,19 +206,19 @@
       </div>
 
       <!-- Right Action Buttons -->
-      <div class="ml-auto flex items-center gap-1 sm:gap-3">
+      <div class="flex items-center gap-1 ml-auto sm:gap-3">
         <!-- Add to Home Screen Button -->
         <button onclick="openModal('pwa-modal')" title="Install ReelToTable" aria-label="Install app"
-          class="px-3 py-2 rounded-xl border theme-border theme-surface-alt hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
-          <i class="fa-solid fa-mobile-screen-button text-base" style="color: var(--accent);"></i>
+          class="flex items-center gap-2 px-3 py-2 text-xs font-semibold transition border rounded-xl theme-border theme-surface-alt hover:opacity-90 sm:text-sm">
+          <i class="text-base fa-solid fa-mobile-screen-button" style="color: var(--accent);"></i>
           <span class="hidden md:inline">Add to Home Screen</span>
           <span class="hidden sm:inline md:hidden">Install</span>
         </button>
 
         <!-- 
         <button onclick="openModal('bulk-modal')" title="Import saved Instagram JSON" aria-label="Import saved Instagram JSON"
-          class="px-3 py-2 rounded-xl border theme-border theme-surface-alt hover:opacity-90 text-xs sm:text-sm font-semibold flex items-center gap-2 transition">
-          <i class="fa-brands fa-instagram text-base" style="color: var(--accent);"></i>
+          class="flex items-center gap-2 px-3 py-2 text-xs font-semibold transition border rounded-xl theme-border theme-surface-alt hover:opacity-90 sm:text-sm">
+          <i class="text-base fa-brands fa-instagram" style="color: var(--accent);"></i>
           <span class="hidden lg:inline">Import Saved JSON</span>
         </button> -->
 
@@ -227,19 +231,34 @@
   <!-- ===================================================================== -->
   <!-- 3. MAIN CONTENT AREA                                                  -->
   <!-- ===================================================================== -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+  <div class="flex-1 w-full mx-auto max-w-7xl md:flex md:items-stretch">
+    <aside id="app-sidebar" class="hidden w-full md:w-56 md:shrink-0 md:border-r theme-border theme-surface">
+      <nav aria-label="Main navigation" class="sticky flex flex-col gap-2 p-3 top-32 md:py-6">
+        <button type="button" data-app-page="dashboard" onclick="navigateAppPage('dashboard')"
+          class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition app-nav-link rounded-xl">
+          <i class="w-5 text-center fa-solid fa-book-open"></i><span>Dashboard</span>
+        </button>
+        <button type="button" data-app-page="meal-tracker" onclick="navigateAppPage('meal-tracker')"
+          class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition app-nav-link rounded-xl">
+          <i class="w-5 text-center fa-solid fa-chart-column"></i><span>Meal Tracker</span>
+          <span id="nav-calorie-total" class="hidden ml-auto rounded-full theme-accent-soft px-2 py-0.5 text-[10px]"></span>
+        </button>
+      </nav>
+    </aside>
 
-    <!-- HERO & INSTAGRAM REEL URL EXTRACTOR -->
-    <section class="theme-surface border p-5 sm:p-8 relative overflow-hidden">
-      <div class="max-w-3xl mx-auto text-center space-y-3">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold theme-accent-soft">
+    <main id="app-main" class="flex-1 w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8">
+      <div id="dashboard-page" class="space-y-8">
+        <!-- HERO & INSTAGRAM REEL URL EXTRACTOR -->
+        <section class="relative p-5 overflow-hidden border theme-surface sm:p-8">
+      <div class="max-w-3xl mx-auto space-y-3 text-center">
+        <!-- <div class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold rounded-full theme-accent-soft">
           <i class="fa-solid fa-wand-magic-sparkles"></i>
           <span>Multimodal AI Extraction: Caption + Voiceover + On-Screen Text</span>
-        </div>
-        <h1 class="theme-heading text-2xl sm:text-4xl font-bold tracking-tight leading-tight">
+        </div> -->
+        <h1 class="text-2xl font-bold leading-tight tracking-tight theme-heading sm:text-4xl">
           Turn Saved Instagram Reels into an Organized Cookbook
         </h1>
-        <p class="theme-text-secondary text-sm sm:text-base max-w-2xl mx-auto">
+        <p class="max-w-2xl mx-auto text-sm theme-text-secondary sm:text-base">
           Paste any Instagram Reel link below. Even if the creator only spoke the measurements aloud or flashed text for 2 seconds, we extract every ingredient and step cleanly.
         </p>
 
@@ -247,7 +266,7 @@
         <form onsubmit="handleReelExtract(event)" class="mt-5 flex flex-col sm:flex-row gap-2.5 max-w-2xl mx-auto">
           <div class="relative flex-1">
             <span class="absolute inset-y-0 left-3.5 flex items-center theme-text-muted">
-              <i class="fa-brands fa-instagram text-lg"></i>
+              <i class="text-lg fa-brands fa-instagram"></i>
             </span>
             <input
               type="text"
@@ -269,33 +288,33 @@
         </form>
 
         <!-- 3-Layer AI Extraction Progress Pipeline (Hidden until active) -->
-        <div id="extraction-pipeline" class="hidden mt-6 p-4 sm:p-5 rounded-xl border theme-border theme-surface-alt text-left max-w-2xl mx-auto animate-slide-up">
+        <div id="extraction-pipeline" class="hidden max-w-2xl p-4 mx-auto mt-6 text-left border sm:p-5 rounded-xl theme-border theme-surface-alt animate-slide-up">
           <div class="flex items-center justify-between mb-3">
-            <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">
+            <span class="text-xs font-bold tracking-wider uppercase" style="color: var(--accent);">
               <i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Analyzing Reel Multimodal Streams...
             </span>
             <span id="extract-percent" class="font-mono text-xs font-bold">0%</span>
           </div>
-          <div class="w-full h-2 rounded-full bg-black/10 overflow-hidden mb-4">
+          <div class="w-full h-2 mb-4 overflow-hidden rounded-full bg-black/10">
             <div id="extract-progress-bar" class="h-full transition-all duration-500 rounded-full" style="width: 0%; background-color: var(--accent);"></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
             <div id="step-caption" class="p-2.5 rounded-lg border theme-border theme-surface flex items-center gap-2 opacity-50 transition-all">
-              <i class="fa-regular fa-closed-captioning text-base" style="color: var(--accent);"></i>
+              <i class="text-base fa-regular fa-closed-captioning" style="color: var(--accent);"></i>
               <div>
                 <div class="font-semibold">1. Caption & Tags</div>
                 <div class="theme-text-muted text-[11px]">Parsing post description</div>
               </div>
             </div>
             <div id="step-audio" class="p-2.5 rounded-lg border theme-border theme-surface flex items-center gap-2 opacity-50 transition-all">
-              <i class="fa-solid fa-microphone-lines text-base" style="color: var(--accent);"></i>
+              <i class="text-base fa-solid fa-microphone-lines" style="color: var(--accent);"></i>
               <div>
                 <div class="font-semibold">2. Audio Voiceover</div>
                 <div class="theme-text-muted text-[11px]">Whisper speech-to-text</div>
               </div>
             </div>
             <div id="step-ocr" class="p-2.5 rounded-lg border theme-border theme-surface flex items-center gap-2 opacity-50 transition-all">
-              <i class="fa-solid fa-eye text-base" style="color: var(--accent);"></i>
+              <i class="text-base fa-solid fa-eye" style="color: var(--accent);"></i>
               <div>
                 <div class="font-semibold">3. On-Screen Text</div>
                 <div class="theme-text-muted text-[11px]">Keyframes video OCR</div>
@@ -304,17 +323,17 @@
           </div>
         </div>
       </div>
-    </section>
+        </section>
 
     <!-- "WHAT'S IN MY FRIDGE?" FILTER & SEARCH BAR -->
     <section class="space-y-4">
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div>
-          <h2 class="theme-heading text-xl sm:text-2xl font-bold flex items-center gap-2">
+          <h2 class="flex items-center gap-2 text-xl font-bold theme-heading sm:text-2xl">
             <span>My Saved Recipe Book</span>
             <span id="recipe-count-badge" class="text-xs font-sans font-bold px-2.5 py-0.5 rounded-full theme-accent-soft">4 Recipes</span>
           </h2>
-          <p class="text-xs sm:text-sm theme-text-secondary">Tap ingredients in your kitchen to find what you can cook right now.</p>
+          
         </div>
 
         <!-- Search & Category Filter -->
@@ -355,17 +374,17 @@
 
       <!-- Fridge Ingredient Chips -->
       <div class="theme-surface border p-3.5 sm:p-4 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
-          <label for="custom-ingredient-input" class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider whitespace-nowrap" style="color: var(--accent);">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label for="custom-ingredient-input" class="flex items-center gap-2 text-xs font-bold tracking-wider uppercase whitespace-nowrap" style="color: var(--accent);">
             <i class="fa-solid fa-refrigerator"></i>
             <span>What's in my fridge:</span>
           </label>
-          <form onsubmit="addFridgeIngredient(event)" class="flex min-w-0 flex-1 items-center gap-2">
+          <form onsubmit="addFridgeIngredient(event)" class="flex items-center flex-1 min-w-0 gap-2">
             <input id="custom-ingredient-input" type="search" maxlength="60" list="fridge-ingredient-suggestions"
               placeholder="Search or add an ingredient..." aria-label="Search or add a fridge ingredient"
-              class="min-w-0 flex-1 px-3 py-2 rounded-xl border theme-border theme-surface text-sm focus:outline-none focus:ring-2 focus:ring-orange-400/40">
+              class="flex-1 min-w-0 px-3 py-2 text-sm border rounded-xl theme-border theme-surface focus:outline-none focus:ring-2 focus:ring-orange-400/40">
             <button type="submit" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl theme-accent-bg text-sm font-semibold">
-              <i class="fa-solid fa-plus text-xs"></i>
+              <i class="text-xs fa-solid fa-plus"></i>
               <span>Add</span>
             </button>
           </form>
@@ -383,31 +402,207 @@
     </section>
 
     <!-- RECIPE CARDS GRID -->
-    <section id="recipes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <section id="recipes-grid" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
       <!-- Populated dynamically via JS -->
     </section>
 
     <!-- EMPTY STATE (When filters match nothing) -->
-    <div id="empty-state" class="hidden theme-surface border p-12 text-center space-y-3">
-      <div class="w-14 h-14 rounded-2xl theme-accent-soft mx-auto flex items-center justify-center text-2xl">
+    <div id="empty-state" class="hidden p-12 space-y-3 text-center border theme-surface">
+      <div class="flex items-center justify-center mx-auto text-2xl w-14 h-14 rounded-2xl theme-accent-soft">
         <i class="fa-solid fa-bowl-rice"></i>
       </div>
-      <h3 class="theme-heading text-xl font-bold">No matching recipes found</h3>
-      <p class="text-sm theme-text-secondary max-w-md mx-auto">
+      <h3 class="text-xl font-bold theme-heading">No matching recipes found</h3>
+      <p class="max-w-md mx-auto text-sm theme-text-secondary">
         Try clearing some fridge ingredients or paste a new Instagram Reel URL above to add it to your book!
       </p>
-      <button onclick="clearFridgeFilters()" class="theme-accent-bg px-4 py-2 rounded-xl text-sm font-semibold">
+      <button onclick="clearFridgeFilters()" class="px-4 py-2 text-sm font-semibold theme-accent-bg rounded-xl">
         Reset All Filters
       </button>
     </div>
 
-  </main>
+      </div>
+
+      <section id="meal-tracker-page" class="hidden space-y-6">
+        <div class="p-5 space-y-5 border theme-surface sm:p-8">
+          <!-- <div class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold rounded-full theme-accent-soft">
+            <i class="fa-solid fa-bowl-food"></i><span>Daily Nutrition & Ingredient Calorie Log</span>
+          </div> -->
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight theme-heading sm:text-4xl">Daily Meal & Calorie Tracker</h1>
+            <!-- <p class="max-w-3xl mt-2 text-sm sm:text-base theme-text-secondary">Set a personal daily calorie target, log what you eat, and estimate calories from each dish's ingredients and quantities.</p>
+            <p class="mt-1 text-xs theme-text-muted">Today only is shown here. Each log is saved to your account with its date for a future meal history view. Estimates are approximate and for adults; they are not medical advice.</p> -->
+          </div>
+
+          <div class="flex flex-col gap-5 p-4 border theme-surface-alt theme-border rounded-2xl sm:p-6 sm:flex-row sm:items-center">
+            <div class="flex items-center gap-4 sm:w-1/3">
+              <div class="relative w-28 h-28 shrink-0">
+                <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90" aria-hidden="true">
+                  <circle cx="60" cy="60" r="48" fill="none" stroke="currentColor" stroke-width="10" class="theme-border" opacity=".35"></circle>
+                  <circle id="calorie-progress-ring" cx="60" cy="60" r="48" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="301.6" stroke-dashoffset="301.6"></circle>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <strong id="calories-eaten-total" class="text-lg theme-heading">0</strong>
+                  <span class="theme-text-muted text-[10px]">kcal eaten</span>
+                </div>
+              </div>
+              <div class="sm:hidden">
+                <p class="text-[10px] uppercase tracking-wider theme-text-muted font-bold">Today</p>
+                <p id="meal-tracker-today-mobile" class="font-semibold"></p>
+              </div>
+            </div>
+            <div class="grid flex-1 grid-cols-1 gap-4 sm:grid-cols-3">
+              <div><p class="text-[10px] uppercase tracking-wider theme-text-muted font-bold">Daily target</p><p id="daily-target-value" class="text-xl font-bold theme-heading">Set your profile</p></div>
+              <div><p class="text-[10px] uppercase tracking-wider theme-text-muted font-bold">Consumed today</p><p id="consumed-today-value" class="text-xl font-bold" style="color:var(--accent)">0 kcal</p></div>
+              <div><p class="text-[10px] uppercase tracking-wider theme-text-muted font-bold">Remaining</p><p id="remaining-today-value" class="text-xl font-bold text-emerald-600">Set a daily target</p></div>
+            </div>
+            <div class="hidden text-right sm:block">
+              <p class="text-[10px] uppercase tracking-wider theme-text-muted font-bold">Today</p>
+              <p id="meal-tracker-today" class="font-semibold whitespace-nowrap"></p>
+            </div>
+          </div>
+
+          <section aria-label="Daily nutrition progress" class="space-y-3">
+            <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-end">
+              <div><h2 class="text-lg font-bold theme-heading">Daily Nutrition</h2></div>
+              <p class="text-[10px] theme-text-muted">Protein: weight-based • Fat: 27.5% calories • Fiber: 14 g/1,000 kcal • Water: 32.5 ml/kg</p>
+            </div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
+                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Protein</span><span id="protein-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="protein-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+              </div>
+              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
+                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Carbohydrates</span><span id="carbs-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="carbs-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+              </div>
+              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
+                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Fat</span><span id="fat-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="fat-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+              </div>
+              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
+                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Fiber</span><span id="fiber-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="fiber-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 p-4 border theme-surface-alt theme-border rounded-xl">
+              <div>
+                <p class="text-sm font-semibold">Water intake</p>
+                <p id="water-progress-label" class="mt-1 text-xs theme-text-secondary">Set your profile to calculate a water target.</p>
+                <div class="h-2 max-w-full mt-2 overflow-hidden rounded-full w-52 bg-black/10"><div id="water-progress-bar" class="h-full rounded-full bg-sky-500" style="width:0%"></div></div>
+              </div>
+              <button id="add-water-cup-btn" type="button" onclick="addWaterCup()" class="rounded-xl px-4 py-2.5 text-sm font-bold border theme-border theme-surface hover:opacity-80 disabled:opacity-50"><i class="mr-1 fa-solid fa-plus"></i>1 cup <span class="font-normal">(250 ml)</span></button>
+            </div>
+          </section>
+        </div>
+
+        <section class="overflow-hidden border theme-surface">
+          <button type="button" onclick="toggleMealProfileEditor()" class="flex items-center w-full gap-3 p-4 text-left sm:p-6">
+            <span class="flex items-center justify-center text-xl w-11 h-11 rounded-xl theme-accent-soft">⚖️</span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-lg font-bold theme-heading">Step 1: Daily Calorie Requirement Calculator</span>
+              <span id="calorie-profile-summary" class="block text-xs theme-text-secondary sm:text-sm">Enter your details to calculate a personalized daily target.</span>
+            </span>
+            <span id="calorie-profile-toggle-label" class="px-3 py-2 text-xs font-semibold rounded-full shrink-0 theme-accent-soft">Set profile</span>
+          </button>
+          <div id="calorie-profile-editor" class="hidden p-4 border-t theme-border sm:p-6">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label class="block text-xs font-bold tracking-wide uppercase theme-text-secondary">Sex-based formula
+                <select id="meal-profile-sex" class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+                  <option value="female">Female</option><option value="male">Male</option><option value="unspecified">Unspecified (average)</option>
+                </select>
+              </label>
+              <label class="block text-xs font-bold tracking-wide uppercase theme-text-secondary">Age (years)
+                <input id="meal-profile-age" type="number" min="18" max="100" required class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+              </label>
+              <label class="block text-xs font-bold tracking-wide uppercase theme-text-secondary">Weight (kg)
+                <input id="meal-profile-weight" type="number" min="20.1" max="400" step="0.1" required class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+              </label>
+              <label class="block text-xs font-bold tracking-wide uppercase theme-text-secondary">Height (cm)
+                <input id="meal-profile-height" type="number" min="100.1" max="250" step="0.1" required class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+              </label>
+              <label class="block text-xs font-bold tracking-wide uppercase theme-text-secondary">Activity level
+                <select id="meal-profile-activity" class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+                  <option value="sedentary">Sedentary (little exercise)</option>
+                  <option value="light">Lightly active (1–3 days/week)</option>
+                  <option value="moderate">Moderately active (3–5 days/week)</option>
+                  <option value="active">Very active (6–7 days/week)</option>
+                  <option value="very_active">Extra active (physical job/training)</option>
+                </select>
+              </label>
+              <label class="block text-xs font-bold tracking-wide uppercase theme-text-secondary">Goal
+                <select id="meal-profile-goal" class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+                  <option value="maintain">Maintain weight</option><option value="lose">Gradual weight loss</option><option value="gain">Gradual weight gain</option>
+                </select>
+              </label>
+            </div>
+            <div class="grid grid-cols-1 gap-3 p-4 mt-5 border sm:grid-cols-3 rounded-2xl theme-surface-alt theme-border">
+              <div><p class="text-[10px] uppercase tracking-wide theme-text-muted font-bold">Basal metabolic rate (BMR)</p><p id="profile-bmr-result" class="font-bold theme-heading">—</p></div>
+              <div><p class="text-[10px] uppercase tracking-wide theme-text-muted font-bold">Maintenance estimate</p><p id="profile-maintenance-result" class="font-bold theme-heading">—</p></div>
+              <div><p class="text-[10px] uppercase tracking-wide theme-text-muted font-bold">Recommended intake</p><p id="profile-target-result" class="text-lg font-bold" style="color:var(--accent)">—</p></div>
+              <button id="save-meal-profile-btn" type="button" onclick="saveMealTrackerProfile()" class="px-5 py-3 text-sm font-bold sm:col-span-3 justify-self-end theme-accent-bg rounded-xl">Save Daily Calorie Goal</button>
+            </div>
+            
+          </div>
+        </section>
+
+        <section class="space-y-4">
+          <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div><h2 class="text-2xl font-bold theme-heading sm:text-3xl">Step 2: Today's Meal & Dish Log</h2></div>
+            <button type="button" onclick="openMealDishModal()" class="px-4 py-3 text-sm font-bold theme-accent-bg rounded-xl whitespace-nowrap"><i class="mr-1 fa-solid fa-plus"></i>Quick Add Dish</button>
+          </div>
+          <div id="meal-log-groups" class="space-y-4"></div>
+          <p id="meal-log-save-status" role="status" class="text-xs text-right min-h-5 theme-text-muted"></p>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div id="meal-dish-modal" class="fixed inset-0 z-[55] hidden bg-black/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
+    <div class="max-w-3xl mx-auto my-4 overflow-hidden border theme-surface animate-slide-up">
+      <form id="meal-dish-form" onsubmit="saveMealDish(event)" class="p-5 space-y-5 sm:p-8">
+        <div class="flex items-start gap-4">
+          <div class="flex-1 min-w-0"><span id="meal-dish-meal-badge" class="inline-flex rounded-full theme-accent-soft px-3 py-1 text-[10px] font-bold uppercase">Breakfast</span><h2 class="mt-2 text-2xl font-bold theme-heading">Add Dish & Ingredients</h2></div>
+          <button type="button" onclick="closeMealDishModal()" aria-label="Close dialog" class="w-10 h-10 border shrink-0 rounded-xl theme-surface-alt theme-border">×</button>
+        </div>
+        <div class="grid grid-cols-1 gap-3 pt-5 border-t sm:grid-cols-2 theme-border">
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Meal
+            <select id="meal-dish-type" onchange="updateMealDishBadge()" class="w-full px-4 py-3 mt-2 text-sm normal-case border rounded-xl theme-border theme-surface-alt">
+              <option>Breakfast</option><option>Lunch</option><option>Snacks</option><option>Dinner</option>
+            </select>
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Dish name
+            <input id="meal-dish-name" maxlength="200" required placeholder="e.g., Paneer bhurji with rotis" class="w-full px-4 py-3 mt-2 text-sm normal-case border rounded-xl theme-border theme-surface-alt">
+          </label>
+        </div>
+        <label class="block p-3 text-xs font-semibold border rounded-xl theme-surface-alt theme-border theme-text-secondary">
+          Use a saved cookbook recipe (optional)
+          <select id="meal-saved-recipe" onchange="loadSavedRecipeInMealForm()" class="w-full px-3 py-2 mt-2 text-sm border rounded-lg theme-border theme-surface">
+            <option value="">Enter a new dish</option>
+          </select>
+        </label>
+        <div>
+          <div class="flex items-center justify-between mb-2"><h3 class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Ingredients & quantities used</h3><span id="meal-ingredient-count" class="text-xs theme-text-muted">1 ingredient</span></div>
+          <div id="meal-ingredient-rows" class="space-y-2"></div>
+          <button type="button" onclick="addMealIngredientRow()" class="w-full px-4 py-3 mt-3 text-sm font-semibold border border-dashed rounded-xl theme-border" style="color:var(--accent)">+ Add Another Ingredient</button>
+        </div>
+        <div class="flex flex-col justify-between gap-3 p-4 border sm:flex-row sm:items-center rounded-2xl theme-surface-alt theme-border">
+          <div><p class="text-[10px] uppercase tracking-wide theme-text-muted font-bold">Estimated dish nutrition</p><p id="meal-dish-estimate-total" class="text-xl font-bold theme-heading">Estimate before saving</p><p id="meal-dish-estimate-macros" class="text-xs theme-text-secondary"></p><p id="meal-dish-estimate-error" class="hidden mt-1 text-xs text-red-600"></p></div>
+          <div class="flex flex-wrap justify-end gap-2">
+            <button type="button" onclick="estimateMealDishCalories()" id="estimate-meal-calories-btn" class="px-4 py-3 text-sm font-semibold border rounded-xl theme-border theme-surface">Estimate nutrition</button>
+            <button type="button" onclick="closeMealDishModal()" class="px-4 py-3 text-sm font-semibold rounded-xl theme-surface">Cancel</button>
+            <button type="submit" id="save-meal-dish-btn" disabled class="px-4 py-3 text-sm font-bold theme-accent-bg rounded-xl disabled:opacity-50">Save Dish</button>
+          </div>
+        </div>
+        
+      </form>
+    </div>
+  </div>
 
   <!-- ===================================================================== -->
   <!-- 4. FOOTER                                                             -->
   <!-- ===================================================================== -->
-  <footer class="border-t theme-border theme-surface mt-12 py-6 px-4 text-center text-xs theme-text-muted">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+  <footer class="px-4 py-6 mt-12 text-xs text-center border-t theme-border theme-surface theme-text-muted">
+    <div class="flex flex-col items-center justify-between gap-3 mx-auto max-w-7xl sm:flex-row">
       <p><strong>ReelToTable</strong> — Save, organize, and cook recipes from Instagram Reels.</p>
       <div class="flex items-center gap-4">
         <button onclick="openModal('pwa-modal')" class="hover:underline">Install PWA Shortcut</button>
@@ -419,8 +614,8 @@
   <!-- ===================================================================== -->
   <!-- 5. RECIPE DETAIL MODAL (Scaling, Unit Toggle, Cook Mode Trigger)      -->
   <!-- ===================================================================== -->
-  <div id="recipe-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm overflow-y-auto p-3 sm:p-6">
-    <div class="max-w-4xl mx-auto theme-surface border overflow-hidden my-4 animate-slide-up">
+  <div id="recipe-modal" class="fixed inset-0 z-50 hidden p-3 overflow-y-auto bg-black/60 backdrop-blur-sm sm:p-6">
+    <div class="max-w-4xl mx-auto my-4 overflow-hidden border theme-surface animate-slide-up">
       <div id="recipe-modal-content">
         <!-- Populated dynamically -->
       </div>
@@ -432,8 +627,8 @@
   <!-- ===================================================================== -->
   <div id="cook-mode-overlay" class="fixed inset-0 z-[60] hidden bg-zinc-950 text-white flex flex-col">
     <!-- Cook Mode Header -->
-    <div class="px-4 sm:px-8 py-3 sm:py-4 bg-zinc-900 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div class="min-w-0 flex items-center gap-2 sm:gap-3">
+    <div class="flex flex-col gap-3 px-4 py-3 border-b sm:px-8 sm:py-4 bg-zinc-900 border-zinc-800 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-center min-w-0 gap-2 sm:gap-3">
         <span class="shrink-0 inline-flex items-center gap-1.5 px-2 sm:px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] sm:text-xs font-bold">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
           Screen Awake: ON
@@ -441,11 +636,11 @@
         <h2 id="cook-mode-title" class="min-w-0 font-bold text-base sm:text-xl truncate max-w-[120px] sm:max-w-md">Recipe Title</h2>
       </div>
 
-      <div class="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-2 sm:gap-3">
+      <div class="flex items-center justify-between w-full gap-2 sm:w-auto sm:justify-end sm:gap-3">
         <!-- Built-in Kitchen Timer -->
         <div class="flex items-center gap-1.5 bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-700">
-          <i class="fa-regular fa-clock text-amber-400 text-sm"></i>
-          <span id="kitchen-timer-display" class="font-mono font-bold text-sm sm:text-base text-amber-300">05:00</span>
+          <i class="text-sm fa-regular fa-clock text-amber-400"></i>
+          <span id="kitchen-timer-display" class="font-mono text-sm font-bold sm:text-base text-amber-300">05:00</span>
           <button onclick="toggleKitchenTimer()" id="kitchen-timer-btn" class="ml-1 px-2 py-0.5 rounded bg-amber-500 text-zinc-950 text-xs font-bold">
             Start
           </button>
@@ -462,11 +657,11 @@
     </div>
 
     <!-- Cook Mode Body (Split Ingredients + Large Step Focus) -->
-    <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+    <div class="grid flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-12">
       <!-- Left: Tap-to-cross ingredients -->
-      <div class="lg:col-span-4 bg-zinc-900/60 border-b lg:border-b-0 lg:border-r border-zinc-800 p-5 sm:p-6 space-y-4">
+      <div class="p-5 space-y-4 border-b lg:col-span-4 bg-zinc-900/60 lg:border-b-0 lg:border-r border-zinc-800 sm:p-6">
         <div class="flex items-center justify-between">
-          <h3 class="text-sm uppercase tracking-wider font-bold text-zinc-400">Ingredients Checklist</h3>
+          <h3 class="text-sm font-bold tracking-wider uppercase text-zinc-400">Ingredients Checklist</h3>
           <span id="cook-mode-scale-badge" class="text-xs font-mono bg-zinc-800 px-2 py-0.5 rounded text-amber-400">1x</span>
         </div>
         <p class="text-xs text-zinc-500">Tap any item as you prep it.</p>
@@ -476,32 +671,32 @@
       </div>
 
       <!-- Right: Giant Step-by-Step Instructions -->
-      <div class="lg:col-span-8 p-6 sm:p-10 flex flex-col justify-between">
+      <div class="flex flex-col justify-between p-6 lg:col-span-8 sm:p-10">
         <div class="space-y-6">
           <div class="flex items-center justify-between">
-            <span id="cook-step-counter" class="text-sm font-mono font-bold text-amber-400 uppercase tracking-widest">Step 1 of 5</span>
+            <span id="cook-step-counter" class="font-mono text-sm font-bold tracking-widest uppercase text-amber-400">Step 1 of 5</span>
             <div class="flex gap-1.5" id="cook-step-dots"></div>
           </div>
 
-          <div id="cook-step-text" class="text-2xl sm:text-4xl font-semibold leading-snug text-zinc-100">
+          <div id="cook-step-text" class="text-2xl font-semibold leading-snug sm:text-4xl text-zinc-100">
             Step instruction appears here...
           </div>
 
-          <div id="cook-step-tip" class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm sm:text-base flex items-start gap-3">
-            <i class="fa-solid fa-lightbulb mt-1 text-amber-400"></i>
+          <div id="cook-step-tip" class="flex items-start gap-3 p-4 text-sm border rounded-xl bg-amber-500/10 border-amber-500/20 text-amber-200 sm:text-base">
+            <i class="mt-1 fa-solid fa-lightbulb text-amber-400"></i>
             <span id="cook-step-tip-text">Chef tip</span>
           </div>
         </div>
 
         <!-- Bottom Big Touch Controls -->
-        <div class="pt-8 mt-8 border-t border-zinc-800 flex items-center justify-between gap-4">
+        <div class="flex items-center justify-between gap-4 pt-8 mt-8 border-t border-zinc-800">
           <button onclick="prevCookStep()" id="prev-step-btn"
-            class="flex-1 py-4 px-6 rounded-2xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 font-bold text-base sm:text-lg flex items-center justify-center gap-2 transition">
+            class="flex items-center justify-center flex-1 gap-2 px-6 py-4 text-base font-bold transition rounded-2xl bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 sm:text-lg">
             <i class="fa-solid fa-arrow-left"></i>
             <span>Previous</span>
           </button>
           <button onclick="nextCookStep()" id="next-step-btn"
-            class="flex-1 py-4 px-6 rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-base sm:text-lg flex items-center justify-center gap-2 transition">
+            class="flex items-center justify-center flex-1 gap-2 px-6 py-4 text-base font-bold transition rounded-2xl bg-amber-500 hover:bg-amber-400 text-zinc-950 sm:text-lg">
             <span id="next-step-label">Next Step</span>
             <i class="fa-solid fa-arrow-right"></i>
           </button>
@@ -513,45 +708,45 @@
   <!-- ===================================================================== -->
   <!-- 7. LOGIN / LOGOUT & ACCOUNT MODAL                                     -->
   <!-- ===================================================================== -->
-  <div id="auth-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="max-w-md w-full theme-surface border p-6 sm:p-8 space-y-6 animate-slide-up relative">
-      <button onclick="closeModal('auth-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full theme-surface-alt flex items-center justify-center theme-text-muted hover:opacity-80">
+  <div id="auth-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4 bg-black/60 backdrop-blur-sm">
+    <div class="relative w-full max-w-md p-6 space-y-6 border theme-surface sm:p-8 animate-slide-up">
+      <button onclick="closeModal('auth-modal')" class="absolute flex items-center justify-center w-8 h-8 rounded-full top-4 right-4 theme-surface-alt theme-text-muted hover:opacity-80">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
-      <div class="text-center space-y-2">
-        <div class="w-12 h-12 rounded-2xl theme-accent-bg mx-auto flex items-center justify-center text-xl">
+      <div class="space-y-2 text-center">
+        <div class="flex items-center justify-center w-12 h-12 mx-auto text-xl rounded-2xl theme-accent-bg">
           <i class="fa-solid fa-user-chef fa-utensils"></i>
         </div>
-        <h3 class="theme-heading text-2xl font-bold" id="auth-modal-title">Welcome Back, Chef</h3>
+        <h3 class="text-2xl font-bold theme-heading" id="auth-modal-title">Welcome Back, Chef</h3>
         <p class="text-xs sm:text-sm theme-text-secondary">Sign in to sync your saved Instagram Reels across your phone, iPad, and laptop.</p>
       </div>
 
       <!-- Auth Tabs -->
-      <div class="grid grid-cols-2 p-1 rounded-xl theme-surface-alt border theme-border text-xs font-bold">
-        <button type="button" onclick="switchAuthTab('login')" id="tab-login" class="py-2 rounded-lg theme-surface shadow-sm">Sign In</button>
+      <div class="grid grid-cols-2 p-1 text-xs font-bold border rounded-xl theme-surface-alt theme-border">
+        <button type="button" onclick="switchAuthTab('login')" id="tab-login" class="py-2 rounded-lg shadow-sm theme-surface">Sign In</button>
         <button type="button" onclick="switchAuthTab('signup')" id="tab-signup" class="py-2 rounded-lg theme-text-muted">Create Account</button>
       </div>
 
       <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
         <div id="signup-name-field" class="hidden">
-          <label class="block text-xs font-semibold mb-1">Your Name</label>
+          <label class="block mb-1 text-xs font-semibold">Your Name</label>
           <input type="text" id="auth-name" placeholder="e.g., Aarav Sharma" class="w-full px-3.5 py-2.5 rounded-xl border theme-border theme-surface-alt text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-semibold mb-1">Email Address</label>
+          <label class="block mb-1 text-xs font-semibold">Email Address</label>
           <input type="email" id="auth-email" required autocomplete="email" class="w-full px-3.5 py-2.5 rounded-xl border theme-border theme-surface-alt text-sm" />
         </div>
         <div>
-          <label class="block text-xs font-semibold mb-1">Password</label>
+          <label class="block mb-1 text-xs font-semibold">Password</label>
           <input type="password" id="auth-password" required minlength="8" autocomplete="current-password" class="w-full px-3.5 py-2.5 rounded-xl border theme-border theme-surface-alt text-sm" />
         </div>
-        <button type="submit" id="auth-submit-btn" class="w-full theme-accent-bg py-3 rounded-xl font-bold text-sm shadow-sm">
+        <button type="submit" id="auth-submit-btn" class="w-full py-3 text-sm font-bold shadow-sm theme-accent-bg rounded-xl">
           Sign In to My Cookbook
         </button>
       </form>
 
-      <div class="relative flex py-1 items-center">
+      <div class="relative flex items-center py-1">
         <div class="flex-grow border-t theme-border"></div>
         <span class="flex-shrink mx-3 text-[11px] uppercase theme-text-muted">or quick demo</span>
         <div class="flex-grow border-t theme-border"></div>
@@ -567,27 +762,27 @@
   <!-- ===================================================================== -->
   <!-- 8. ADD TO HOME SCREEN (PWA SHORTCUT) MODAL                            -->
   <!-- ===================================================================== -->
-  <div id="pwa-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-    <div class="max-w-xl w-full theme-surface border p-6 sm:p-8 space-y-5 animate-slide-up relative my-6">
-      <button onclick="closeModal('pwa-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full theme-surface-alt flex items-center justify-center theme-text-muted">
+  <div id="pwa-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4 overflow-y-auto bg-black/60 backdrop-blur-sm">
+    <div class="relative w-full max-w-xl p-6 my-6 space-y-5 border theme-surface sm:p-8 animate-slide-up">
+      <button onclick="closeModal('pwa-modal')" class="absolute flex items-center justify-center w-8 h-8 rounded-full top-4 right-4 theme-surface-alt theme-text-muted">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
       <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-2xl theme-accent-bg flex items-center justify-center text-xl shadow">
+        <div class="flex items-center justify-center w-12 h-12 text-xl shadow rounded-2xl theme-accent-bg">
           <i class="fa-solid fa-mobile-screen-button"></i>
         </div>
         <div>
-          <h3 class="theme-heading text-xl sm:text-2xl font-bold">Add Shortcut to Home Screen</h3>
+          <h3 class="text-xl font-bold theme-heading sm:text-2xl">Add Shortcut to Home Screen</h3>
           <p class="text-xs sm:text-sm theme-text-secondary">Launch ReelToTable like a native app & share Reels directly to it.</p>
         </div>
       </div>
 
       <!-- Platform Instructions Grid -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm">
-        <div class="p-4 rounded-xl border theme-border theme-surface-alt space-y-2">
-          <div class="font-bold flex items-center gap-2">
-            <i class="fa-brands fa-apple text-lg"></i>
+        <div class="p-4 space-y-2 border rounded-xl theme-border theme-surface-alt">
+          <div class="flex items-center gap-2 font-bold">
+            <i class="text-lg fa-brands fa-apple"></i>
             <span>iPhone & iPad (Safari)</span>
           </div>
           <ol class="list-decimal list-inside space-y-1.5 theme-text-secondary text-xs">
@@ -598,9 +793,9 @@
           </ol>
         </div>
 
-        <div class="p-4 rounded-xl border theme-border theme-surface-alt space-y-2">
-          <div class="font-bold flex items-center gap-2">
-            <i class="fa-brands fa-android text-lg text-emerald-500"></i>
+        <div class="p-4 space-y-2 border rounded-xl theme-border theme-surface-alt">
+          <div class="flex items-center gap-2 font-bold">
+            <i class="text-lg fa-brands fa-android text-emerald-500"></i>
             <span>Android & Desktop Chrome</span>
           </div>
           <ol class="list-decimal list-inside space-y-1.5 theme-text-secondary text-xs">
@@ -612,12 +807,12 @@
       </div>
 
       <!-- Interactive Install Simulation Button -->
-      <div class="p-4 rounded-xl theme-accent-soft flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div class="flex flex-col items-center justify-between gap-3 p-4 rounded-xl theme-accent-soft sm:flex-row">
         <div class="text-xs">
           <div class="font-bold">PWA Manifest & Web Share Target Ready</div>
           <div class="opacity-80">Configured with standalone display mode & custom app icon.</div>
         </div>
-        <button onclick="triggerPwaInstallToast()" class="theme-accent-bg px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap shadow-sm">
+        <button onclick="triggerPwaInstallToast()" class="px-4 py-2 text-xs font-bold shadow-sm theme-accent-bg rounded-xl whitespace-nowrap">
           <i class="fa-solid fa-download mr-1.5"></i>Install ReelToTable
         </button>
       </div>
@@ -627,15 +822,15 @@
   <!-- ===================================================================== -->
   <!-- 9. BULK IMPORT INSTAGRAM SAVED JSON MODAL                             -->
   <!-- ===================================================================== -->
-  <div id="bulk-modal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="max-w-lg w-full theme-surface border p-6 sm:p-8 space-y-5 animate-slide-up relative">
-      <button onclick="closeModal('bulk-modal')" class="absolute top-4 right-4 w-8 h-8 rounded-full theme-surface-alt flex items-center justify-center theme-text-muted">
+  <div id="bulk-modal" class="fixed inset-0 z-50 flex items-center justify-center hidden p-4 bg-black/60 backdrop-blur-sm">
+    <div class="relative w-full max-w-lg p-6 space-y-5 border theme-surface sm:p-8 animate-slide-up">
+      <button onclick="closeModal('bulk-modal')" class="absolute flex items-center justify-center w-8 h-8 rounded-full top-4 right-4 theme-surface-alt theme-text-muted">
         <i class="fa-solid fa-xmark"></i>
       </button>
 
       <div class="space-y-1.5">
-        <span class="text-xs font-bold uppercase tracking-wider" style="color: var(--accent);">Safe Account Workaround</span>
-        <h3 class="theme-heading text-xl sm:text-2xl font-bold">Bulk Import Instagram Saved Reels</h3>
+        <span class="text-xs font-bold tracking-wider uppercase" style="color: var(--accent);">Safe Account Workaround</span>
+        <h3 class="text-xl font-bold theme-heading sm:text-2xl">Bulk Import Instagram Saved Reels</h3>
         <p class="text-xs sm:text-sm theme-text-secondary">
           Because Instagram restricts direct API access to your private Saved folder, you can download your official Instagram data export (<code class="font-mono text-xs px-1 py-0.5 rounded theme-surface-alt">saved_posts.json</code>) and drop it here to import dozens of recipe Reels at once.
         </p>
@@ -643,8 +838,8 @@
 
       <label for="bulk-json-input"
         class="border-2 border-dashed theme-border rounded-2xl p-8 text-center space-y-2.5 cursor-pointer hover:opacity-80 transition theme-surface-alt block">
-        <i class="fa-solid fa-file-code text-3xl" style="color: var(--accent);"></i>
-        <div class="font-bold text-sm">Choose Instagram <code>saved_posts.json</code></div>
+        <i class="text-3xl fa-solid fa-file-code" style="color: var(--accent);"></i>
+        <div class="text-sm font-bold">Choose Instagram <code>saved_posts.json</code></div>
         <p class="text-xs theme-text-muted">Queues every saved Reel link for recipe extraction</p>
         <input type="file" id="bulk-json-input" accept=".json,application/json" class="sr-only" onchange="handleBulkJsonImport(event)" />
       </label>
@@ -679,6 +874,14 @@
     let timerSeconds = 300;
     let timerInterval = null;
     let timerRunning = false;
+    let activeAppPage = "dashboard";
+    let mealTrackerProfile = null;
+    let mealCalorieGoal = null;
+    let mealLogDishes = [];
+    let mealWaterMl = 0;
+    let waterCupSaving = false;
+    let editingMealDishId = null;
+    let mealDishEstimate = null;
 
     async function apiRequest(path, options = {}) {
       let response;
@@ -1010,6 +1213,173 @@
       if (!silent) showToast(`Switched UI to ${labels[themeName]}`);
     }
 
+    function toggleAppSidebar() {
+      const sidebar = document.getElementById("app-sidebar");
+      sidebar.classList.toggle("hidden");
+      document.getElementById("app-sidebar-toggle").setAttribute(
+        "aria-expanded",
+        String(!sidebar.classList.contains("hidden"))
+      );
+    }
+
+    function navigateAppPage(page) {
+      if (page === "meal-tracker" && !currentUser) {
+        showToast("Sign in to save your meal tracker to your account.");
+        openModal("auth-modal");
+        return;
+      }
+      if (!["dashboard", "meal-tracker"].includes(page)) return;
+      activeAppPage = page;
+      document.getElementById("dashboard-page").classList.toggle("hidden", page !== "dashboard");
+      document.getElementById("meal-tracker-page").classList.toggle("hidden", page !== "meal-tracker");
+      document.querySelectorAll(".app-nav-link").forEach(button => {
+        const active = button.dataset.appPage === page;
+        button.classList.toggle("theme-accent-bg", active);
+        button.classList.toggle("theme-surface-alt", !active);
+        button.setAttribute("aria-current", active ? "page" : "false");
+      });
+      if (page === "meal-tracker") {
+        loadMealTrackerData().catch(error => showToast(error.message));
+      }
+      if (window.matchMedia("(max-width: 767px)").matches) {
+        document.getElementById("app-sidebar").classList.add("hidden");
+        document.getElementById("app-sidebar-toggle").setAttribute("aria-expanded", "false");
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function formatLocalDate(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function updateMealTrackerDate() {
+      const today = new Date();
+      const label = today.toLocaleDateString(undefined, {
+        day: "2-digit", month: "2-digit", year: "numeric"
+      });
+      document.getElementById("meal-tracker-today").textContent = label;
+      document.getElementById("meal-tracker-today-mobile").textContent = label;
+    }
+
+    const CALORIE_ACTIVITY_FACTORS = {
+      sedentary: 1.2,
+      light: 1.375,
+      moderate: 1.55,
+      active: 1.725,
+      very_active: 1.9
+    };
+
+    function calculateCalorieProfile(profile) {
+      const sexAdjustment = { male: 5, female: -161, unspecified: -78 };
+      const bmr = 10 * profile.weightKg + 6.25 * profile.heightCm - 5 * profile.age + sexAdjustment[profile.sex];
+      const maintenance = bmr * CALORIE_ACTIVITY_FACTORS[profile.activityLevel];
+      const goalAdjustment = { lose: -300, maintain: 0, gain: 300 }[profile.goal];
+      return {
+        bmrKcal: Math.round(bmr),
+        maintenanceKcal: Math.round(maintenance),
+        targetKcal: Math.round(Math.max(bmr, maintenance + goalAdjustment))
+      };
+    }
+
+    function profileFromForm() {
+      const profile = {
+        sex: document.getElementById("meal-profile-sex").value,
+        age: Number(document.getElementById("meal-profile-age").value),
+        weightKg: Number(document.getElementById("meal-profile-weight").value),
+        heightCm: Number(document.getElementById("meal-profile-height").value),
+        activityLevel: document.getElementById("meal-profile-activity").value,
+        goal: document.getElementById("meal-profile-goal").value
+      };
+      if (!profile.age || !profile.weightKg || !profile.heightCm) return null;
+      if (profile.age < 18 || profile.age > 100 || profile.weightKg <= 20 || profile.weightKg > 400 ||
+          profile.heightCm <= 100 || profile.heightCm > 250) return null;
+      return profile;
+    }
+
+    function renderCalorieProfilePreview() {
+      const profile = profileFromForm();
+      const bmr = document.getElementById("profile-bmr-result");
+      const maintenance = document.getElementById("profile-maintenance-result");
+      const target = document.getElementById("profile-target-result");
+      if (!profile) {
+        bmr.textContent = maintenance.textContent = target.textContent = "—";
+        return;
+      }
+      const result = calculateCalorieProfile(profile);
+      bmr.textContent = `${result.bmrKcal.toLocaleString()} kcal/day`;
+      maintenance.textContent = `${result.maintenanceKcal.toLocaleString()} kcal/day`;
+      target.textContent = `${result.targetKcal.toLocaleString()} kcal/day`;
+    }
+
+    function renderCalorieProfile() {
+      const editor = document.getElementById("calorie-profile-editor");
+      const summary = document.getElementById("calorie-profile-summary");
+      const toggleLabel = document.getElementById("calorie-profile-toggle-label");
+      if (!mealTrackerProfile) {
+        summary.textContent = "Enter your details to calculate a personalized daily target.";
+        toggleLabel.textContent = "Set profile";
+        editor.classList.remove("hidden");
+      } else {
+        const activityLabels = {
+          sedentary: "Sedentary", light: "Lightly active", moderate: "Moderately active",
+          active: "Very active", very_active: "Extra active"
+        };
+        summary.textContent =
+          `${mealTrackerProfile.age} yrs • ${mealTrackerProfile.weightKg} kg • ${mealTrackerProfile.heightCm} cm • ` +
+          `${activityLabels[mealTrackerProfile.activityLevel]} → ${mealCalorieGoal.targetKcal.toLocaleString()} kcal/day`;
+        toggleLabel.textContent = editor.classList.contains("hidden") ? "Edit profile ▼" : "Collapse ▲";
+      }
+      if (mealTrackerProfile) {
+        document.getElementById("meal-profile-sex").value = mealTrackerProfile.sex;
+        document.getElementById("meal-profile-age").value = mealTrackerProfile.age;
+        document.getElementById("meal-profile-weight").value = mealTrackerProfile.weightKg;
+        document.getElementById("meal-profile-height").value = mealTrackerProfile.heightCm;
+        document.getElementById("meal-profile-activity").value = mealTrackerProfile.activityLevel;
+        document.getElementById("meal-profile-goal").value = mealTrackerProfile.goal;
+      }
+      renderCalorieProfilePreview();
+    }
+
+    function toggleMealProfileEditor() {
+      const editor = document.getElementById("calorie-profile-editor");
+      editor.classList.toggle("hidden");
+      if (mealTrackerProfile) {
+        document.getElementById("calorie-profile-toggle-label").textContent =
+          editor.classList.contains("hidden") ? "Edit profile ▼" : "Collapse ▲";
+      }
+    }
+
+    async function saveMealTrackerProfile() {
+      const profile = profileFromForm();
+      if (!profile) {
+        showToast("Enter a valid age, weight, and height to calculate your calorie goal.");
+        return;
+      }
+      const button = document.getElementById("save-meal-profile-btn");
+      button.disabled = true;
+      try {
+        const result = await apiRequest("/api/meal-tracker/profile", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(profile)
+        });
+        mealTrackerProfile = result.profile;
+        mealCalorieGoal = result.calorieGoal;
+        renderCalorieProfile();
+        renderMealLogSummary();
+        document.getElementById("calorie-profile-editor").classList.add("hidden");
+        document.getElementById("calorie-profile-toggle-label").textContent = "Edit profile ▼";
+        showToast("Daily calorie goal saved.");
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     // -----------------------------------------------------------------------
     // AUTHENTICATION (LOGIN / LOGOUT)
     // -----------------------------------------------------------------------
@@ -1019,7 +1389,7 @@
         container.innerHTML = `
           <div class="flex items-center gap-2">
             <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl border theme-border theme-surface-alt">
-              <div class="w-6 h-6 rounded-full theme-accent-bg flex items-center justify-center text-xs font-bold">
+              <div class="flex items-center justify-center w-6 h-6 text-xs font-bold rounded-full theme-accent-bg">
                 ${escapeHtml(currentUser.name.charAt(0).toUpperCase())}
               </div>
               <span class="text-xs font-semibold">${escapeHtml(currentUser.name)}</span>
@@ -1076,10 +1446,16 @@
       closeModal("auth-modal");
       try {
         await loadUserRecipes();
-        showToast(`Signed in as ${currentUser.name}`);
       } catch (error) {
         currentUser = null;
         renderAuthHeader();
+        showToast(error.message);
+        return;
+      }
+      showToast(`Signed in as ${currentUser.name}`);
+      try {
+        await loadMealTrackerData();
+      } catch (error) {
         showToast(error.message);
       }
     }
@@ -1131,9 +1507,456 @@
       }
       currentUser = null;
       recipes = [];
+      mealTrackerProfile = null;
+      mealCalorieGoal = null;
+      mealLogDishes = [];
+      mealWaterMl = 0;
+      navigateAppPage("dashboard");
+      renderCalorieProfile();
+      renderMealLog();
       renderAuthHeader();
       renderRecipes();
       showToast("Logged out. Sign in again to sync your cookbook.");
+    }
+
+    const TRACKED_MEAL_TYPES = [
+      ["Breakfast", "fa-sun", "Start your morning strong"],
+      ["Lunch", "fa-bowl-rice", "Refuel through the day"],
+      ["Snacks", "fa-cookie-bite", "Small bites and snacks"],
+      ["Dinner", "fa-moon", "Finish the day well"]
+    ];
+
+    async function loadMealTrackerData() {
+      if (!currentUser) return;
+      const today = formatLocalDate();
+      const [profileResult, dailyResult] = await Promise.all([
+        apiRequest("/api/meal-tracker/profile"),
+        apiRequest(`/api/meal-tracker/daily/${today}`)
+      ]);
+      mealTrackerProfile = profileResult.profile;
+      mealCalorieGoal = profileResult.calorieGoal;
+      mealLogDishes = dailyResult.dishes || [];
+      mealWaterMl = Number(dailyResult.waterMl || 0);
+      updateMealTrackerDate();
+      renderCalorieProfile();
+      renderMealLog();
+    }
+
+    function sumMealNutrition(dishes) {
+      const totals = { proteinG: 0, carbohydratesG: 0, totalFatG: 0, fiberG: 0 };
+      dishes.forEach(dish => (dish.ingredients || []).forEach(ingredient => {
+        Object.keys(totals).forEach(key => { totals[key] += Number(ingredient[key] || 0); });
+      }));
+      return totals;
+    }
+
+    function formatMealMacros(nutrition) {
+      return `Protein ${nutrition.proteinG.toFixed(1)} g · Carbs ${nutrition.carbohydratesG.toFixed(1)} g · Fat ${nutrition.totalFatG.toFixed(1)} g · Fiber ${nutrition.fiberG.toFixed(1)} g`;
+    }
+
+    function renderNutritionProgress(nutrition) {
+      const targets = mealCalorieGoal?.nutritionTargets;
+      const macroRows = [
+        ["proteinG", "protein-progress-label", "protein-progress-bar"],
+        ["carbohydratesG", "carbs-progress-label", "carbs-progress-bar"],
+        ["totalFatG", "fat-progress-label", "fat-progress-bar"],
+        ["fiberG", "fiber-progress-label", "fiber-progress-bar"]
+      ];
+      macroRows.forEach(([key, labelId, barId]) => {
+        const consumed = nutrition[key];
+        const goal = targets ? Number(targets[key]) : null;
+        document.getElementById(labelId).textContent = goal === null
+          ? `${consumed.toFixed(1)} g · set profile for target`
+          : `${consumed.toFixed(1)} / ${goal.toFixed(1)} g`;
+        document.getElementById(barId).style.width = goal
+          ? `${Math.min(consumed / goal, 1) * 100}%`
+          : "0%";
+      });
+
+      const targetWaterMl = targets ? Number(targets.waterMl) : null;
+      const waterCups = mealWaterMl / 250;
+      const waterLabel = document.getElementById("water-progress-label");
+      const consumedCupCount = Math.round(waterCups);
+      waterLabel.textContent = targetWaterMl === null
+        ? `${mealWaterMl.toLocaleString()} ml (${consumedCupCount} cup${consumedCupCount === 1 ? "" : "s"}) logged · set a profile for your target.`
+        : `Goal ${((targetWaterMl / 1000).toFixed(1))} L/day (${Math.round(targetWaterMl / 250)} cups) · drank ${mealWaterMl.toLocaleString()} ml (${consumedCupCount} cup${consumedCupCount === 1 ? "" : "s"})`;
+      document.getElementById("water-progress-bar").style.width = targetWaterMl
+        ? `${Math.min(mealWaterMl / targetWaterMl, 1) * 100}%`
+        : "0%";
+      document.getElementById("add-water-cup-btn").disabled = !currentUser || waterCupSaving;
+    }
+
+    function renderMealLogSummary() {
+      const total = mealLogDishes.reduce((sum, dish) => sum + Number(dish.totalKcal || 0), 0);
+      renderNutritionProgress(sumMealNutrition(mealLogDishes));
+      const target = mealCalorieGoal ? mealCalorieGoal.targetKcal : null;
+      const remaining = target === null ? null : target - total;
+      const circumference = 301.6;
+      const progress = target ? Math.min(total / target, 1) : 0;
+      document.getElementById("calories-eaten-total").textContent = Math.round(total).toLocaleString();
+      document.getElementById("consumed-today-value").textContent = `${Math.round(total).toLocaleString()} kcal`;
+      document.getElementById("daily-target-value").textContent = target
+        ? `${target.toLocaleString()} kcal`
+        : "Set your profile";
+      document.getElementById("remaining-today-value").textContent = target === null
+        ? "Set a daily target"
+        : remaining >= 0
+          ? `${Math.round(remaining).toLocaleString()} kcal left`
+          : `${Math.round(Math.abs(remaining)).toLocaleString()} kcal over target`;
+      document.getElementById("remaining-today-value").classList.toggle("text-red-600", remaining !== null && remaining < 0);
+      document.getElementById("remaining-today-value").classList.toggle("text-emerald-600", remaining === null || remaining >= 0);
+      document.getElementById("calorie-progress-ring").style.strokeDashoffset =
+        String(circumference * (1 - progress));
+      const navTotal = document.getElementById("nav-calorie-total");
+      navTotal.textContent = `${Math.round(total).toLocaleString()} kcal`;
+      navTotal.classList.toggle("hidden", !currentUser);
+    }
+
+    async function addWaterCup() {
+      if (!currentUser) {
+        showToast("Sign in to track water intake.");
+        openModal("auth-modal");
+        return;
+      }
+      if (waterCupSaving) return;
+      waterCupSaving = true;
+      renderNutritionProgress(sumMealNutrition(mealLogDishes));
+      try {
+        await persistMealLog(mealLogDishes, mealLogDishes, mealWaterMl + 250, mealWaterMl);
+      } finally {
+        waterCupSaving = false;
+        renderNutritionProgress(sumMealNutrition(mealLogDishes));
+      }
+    }
+
+    function renderMealLog() {
+      const container = document.getElementById("meal-log-groups");
+      if (!currentUser) {
+        container.innerHTML = '<div class="p-8 text-center border theme-surface theme-text-secondary">Sign in to save meals to your account.</div>';
+        renderMealLogSummary();
+        return;
+      }
+
+      container.innerHTML = TRACKED_MEAL_TYPES.map(([mealType, icon, subtitle]) => {
+        const dishes = mealLogDishes.filter(dish => dish.mealType === mealType);
+        const mealTotal = dishes.reduce((sum, dish) => sum + Number(dish.totalKcal || 0), 0);
+        const dishCards = dishes.map(dish => `
+          <article class="p-4 border rounded-2xl theme-surface-alt theme-border sm:p-5">
+            <div class="flex items-start gap-3">
+              <div class="flex-1 min-w-0">
+                <h4 class="font-bold theme-heading">${escapeHtml(dish.name)}</h4>
+                <p class="mt-1 text-xs theme-text-muted">${dish.ingredients.length} ingredient${dish.ingredients.length === 1 ? "" : "s"}</p>
+                <p class="mt-1 text-[10px] theme-text-secondary">${formatMealMacros(sumMealNutrition([dish]))}</p>
+              </div>
+              <span class="shrink-0 rounded-full theme-accent-soft px-3 py-1.5 text-sm font-bold" style="color:var(--accent)">${Math.round(dish.totalKcal).toLocaleString()} kcal</span>
+              <button type="button" data-edit-meal-dish="${escapeHtml(dish.id)}" aria-label="Edit ${escapeHtml(dish.name)}" class="flex items-center justify-center border w-9 h-9 shrink-0 rounded-xl theme-border theme-surface" style="color:var(--accent)"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" data-delete-meal-dish="${escapeHtml(dish.id)}" aria-label="Delete ${escapeHtml(dish.name)}" class="flex items-center justify-center text-red-500 border w-9 h-9 shrink-0 rounded-xl theme-border theme-surface"><i class="fa-regular fa-trash-can"></i></button>
+            </div>
+            <ul class="mt-3 rounded-xl border theme-border theme-surface divide-y divide-[var(--border)] px-3">
+              ${dish.ingredients.map(ingredient => `
+                <li class="flex items-center justify-between gap-3 py-2 text-xs sm:text-sm">
+                  <span class="min-w-0 truncate">${escapeHtml(ingredient.name)}</span>
+                  <span class="shrink-0 theme-text-secondary">${escapeHtml(ingredient.quantity)} ${escapeHtml(ingredient.unit)} · <strong class="theme-heading">${Math.round(ingredient.calories).toLocaleString()} kcal</strong></span>
+                </li>
+              `).join("")}
+            </ul>
+          </article>
+        `).join("");
+        return `
+          <section class="p-4 border theme-surface sm:p-6">
+            <div class="flex flex-wrap items-center gap-3 pb-4 border-b theme-border">
+              <span class="flex items-center justify-center w-10 h-10 text-lg rounded-xl theme-accent-soft"><i class="fa-solid ${icon}"></i></span>
+              <div class="flex-1 min-w-0"><h3 class="text-lg font-bold theme-heading sm:text-xl">${mealType}</h3><p class="text-xs theme-text-muted">${subtitle}</p></div>
+              <div class="text-right"><strong class="text-sm theme-heading">${Math.round(mealTotal).toLocaleString()} kcal</strong><p class="text-[11px] theme-text-muted">${dishes.length} dish${dishes.length === 1 ? "" : "es"}</p></div>
+              <button type="button" data-add-meal-dish="${mealType}" class="px-3 py-2 text-xs font-bold theme-accent-bg rounded-xl sm:text-sm whitespace-nowrap"><i class="mr-1 fa-solid fa-plus"></i>Add Dish</button>
+            </div>
+            <div class="mt-4 space-y-3">
+              ${dishCards || `<p class="py-3 text-sm text-center theme-text-muted">No dishes logged for ${mealType.toLowerCase()} yet.</p>`}
+            </div>
+          </section>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-add-meal-dish]").forEach(button => {
+        button.addEventListener("click", () => openMealDishModal(button.dataset.addMealDish));
+      });
+      container.querySelectorAll("[data-edit-meal-dish]").forEach(button => {
+        button.addEventListener("click", () => openMealDishModal(null, button.dataset.editMealDish));
+      });
+      container.querySelectorAll("[data-delete-meal-dish]").forEach(button => {
+        button.addEventListener("click", () => deleteTrackedMealDish(button.dataset.deleteMealDish));
+      });
+      renderMealLogSummary();
+    }
+
+    let mealIngredientRowCounter = 0;
+
+    function mealIngredientRow(ingredient = {}) {
+      const rowId = mealIngredientRowCounter++;
+      return `
+        <div data-meal-ingredient-row="${rowId}" class="grid grid-cols-12 gap-2 items-center rounded-xl theme-surface-alt border theme-border p-2.5 sm:p-3">
+          <label class="min-w-0 col-span-6 sm:col-span-5"><span class="sr-only">Ingredient name</span><input data-meal-ingredient-name type="text" maxlength="200" required value="${escapeHtml(ingredient.name || "")}" placeholder="Ingredient" oninput="invalidateMealDishEstimate()" class="w-full min-w-0 rounded-lg border theme-border theme-surface px-2.5 py-2 text-xs sm:text-sm"></label>
+          <label class="col-span-3 sm:col-span-3"><span class="sr-only">Quantity</span><input data-meal-ingredient-quantity type="number" min="0.01" max="100000" step="any" required value="${escapeHtml(ingredient.quantity ?? 100)}" oninput="invalidateMealDishEstimate()" class="w-full min-w-0 px-2 py-2 text-xs border rounded-lg theme-border theme-surface sm:text-sm"></label>
+          <label class="col-span-2 sm:col-span-3"><span class="sr-only">Unit</span><input data-meal-ingredient-unit type="text" maxlength="40" required value="${escapeHtml(ingredient.unit || "g")}" placeholder="Unit" oninput="invalidateMealDishEstimate()" class="w-full min-w-0 px-2 py-2 text-xs border rounded-lg theme-border theme-surface sm:text-sm"></label>
+          <button type="button" onclick="removeMealIngredientRow(${rowId})" aria-label="Remove ingredient" class="w-8 col-span-1 text-red-500 rounded-lg h-9 hover:bg-red-500/10"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `;
+    }
+
+    function addMealIngredientRow(ingredient = {}) {
+      const container = document.getElementById("meal-ingredient-rows");
+      if (container.querySelectorAll("[data-meal-ingredient-row]").length >= 50) {
+        showToast("A dish can have up to 50 ingredients.");
+        return;
+      }
+      container.insertAdjacentHTML("beforeend", mealIngredientRow(ingredient));
+      updateMealIngredientCount();
+      invalidateMealDishEstimate();
+    }
+
+    function updateMealIngredientCount() {
+      const count = document.querySelectorAll("#meal-ingredient-rows [data-meal-ingredient-row]").length;
+      document.getElementById("meal-ingredient-count").textContent = `${count} ingredient${count === 1 ? "" : "s"}`;
+    }
+
+    function removeMealIngredientRow(rowId) {
+      document.querySelector(`[data-meal-ingredient-row="${rowId}"]`)?.remove();
+      if (!document.querySelector("#meal-ingredient-rows [data-meal-ingredient-row]")) {
+        addMealIngredientRow({ name: "", quantity: 100, unit: "g" });
+      } else {
+        updateMealIngredientCount();
+        invalidateMealDishEstimate();
+      }
+    }
+
+    function getMealDishFormData() {
+      const name = document.getElementById("meal-dish-name").value.trim();
+      const mealType = document.getElementById("meal-dish-type").value;
+      const ingredients = Array.from(document.querySelectorAll("#meal-ingredient-rows [data-meal-ingredient-row]"))
+        .map(row => ({
+          name: row.querySelector("[data-meal-ingredient-name]").value.trim(),
+          quantity: Number(row.querySelector("[data-meal-ingredient-quantity]").value),
+          unit: row.querySelector("[data-meal-ingredient-unit]").value.trim()
+        }));
+      if (!name || !ingredients.length || ingredients.some(item =>
+        !item.name || !item.unit || !Number.isFinite(item.quantity) || item.quantity <= 0
+      )) return null;
+      return { name, mealType, ingredients };
+    }
+
+    function mealDishFingerprint(data) {
+      return JSON.stringify(data);
+    }
+
+    function invalidateMealDishEstimate() {
+      mealDishEstimate = null;
+      const saveButton = document.getElementById("save-meal-dish-btn");
+      if (!saveButton) return;
+      saveButton.disabled = true;
+      document.getElementById("meal-dish-estimate-total").textContent = "Estimate before saving";
+      document.getElementById("meal-dish-estimate-macros").textContent = "";
+      document.getElementById("meal-dish-estimate-error").classList.add("hidden");
+    }
+
+    function renderMealDishEstimate() {
+      if (!mealDishEstimate) return;
+      const nutrition = mealDishEstimate.ingredients.reduce((total, ingredient) => {
+        total.calories += ingredient.calories;
+        ["proteinG", "carbohydratesG", "totalFatG", "fiberG"].forEach(key => {
+          total[key] += ingredient[key];
+        });
+        return total;
+      }, { calories: 0, proteinG: 0, carbohydratesG: 0, totalFatG: 0, fiberG: 0 });
+      document.getElementById("meal-dish-estimate-total").textContent =
+        `${Math.round(nutrition.calories).toLocaleString()} kcal total`;
+      document.getElementById("meal-dish-estimate-macros").textContent = formatMealMacros(nutrition);
+      document.getElementById("save-meal-dish-btn").disabled = false;
+    }
+
+    function updateMealDishBadge() {
+      document.getElementById("meal-dish-meal-badge").textContent =
+        document.getElementById("meal-dish-type").value;
+      invalidateMealDishEstimate();
+    }
+
+    function loadSavedRecipeInMealForm() {
+      const recipe = recipes.find(item => item.id === document.getElementById("meal-saved-recipe").value);
+      if (!recipe) return;
+      document.getElementById("meal-dish-name").value = recipe.title;
+      const recipeMeal = recipeMealType(recipe);
+      const mealType = ["Breakfast", "Lunch", "Dinner"].includes(recipeMeal) ? recipeMeal : "Snacks";
+      document.getElementById("meal-dish-type").value = mealType;
+      document.getElementById("meal-dish-meal-badge").textContent = mealType;
+      document.getElementById("meal-ingredient-rows").innerHTML = "";
+      (recipe.ingredients || []).forEach(ingredient => addMealIngredientRow({
+        name: ingredient.name,
+        quantity: Number(ingredient.amount) > 0 ? ingredient.amount : 1,
+        unit: ingredient.unitImp || "g"
+      }));
+      invalidateMealDishEstimate();
+    }
+
+    function openMealDishModal(mealType = "Breakfast", dishId = null) {
+      if (!currentUser) {
+        showToast("Sign in to log meals.");
+        openModal("auth-modal");
+        return;
+      }
+      const dish = dishId ? mealLogDishes.find(item => item.id === dishId) : null;
+      editingMealDishId = dish ? dish.id : null;
+      mealDishEstimate = null;
+      const form = document.getElementById("meal-dish-form");
+      form.reset();
+      document.getElementById("meal-dish-name").value = dish ? dish.name : "";
+      document.getElementById("meal-dish-type").value = dish ? dish.mealType : (mealType || "Breakfast");
+      document.getElementById("meal-dish-meal-badge").textContent = document.getElementById("meal-dish-type").value;
+      const savedRecipeSelect = document.getElementById("meal-saved-recipe");
+      savedRecipeSelect.innerHTML = '<option value="">Enter a new dish</option>' +
+        recipes.map(recipe => `<option value="${escapeHtml(recipe.id)}">${escapeHtml(recipe.title)}</option>`).join("");
+      const ingredientsContainer = document.getElementById("meal-ingredient-rows");
+      ingredientsContainer.innerHTML = "";
+      mealIngredientRowCounter = 0;
+      if (dish) {
+        dish.ingredients.forEach(ingredient => ingredientsContainer.insertAdjacentHTML("beforeend", mealIngredientRow(ingredient)));
+        const hasMacros = dish.ingredients.every(ingredient =>
+          ["proteinG", "carbohydratesG", "totalFatG", "fiberG"].every(key =>
+            Number.isFinite(Number(ingredient[key]))
+          )
+        );
+        if (hasMacros) {
+          mealDishEstimate = {
+            fingerprint: mealDishFingerprint(getMealDishFormData()),
+            ingredients: dish.ingredients.map(ingredient => ({
+              calories: Number(ingredient.calories),
+              proteinG: Number(ingredient.proteinG),
+              carbohydratesG: Number(ingredient.carbohydratesG),
+              totalFatG: Number(ingredient.totalFatG),
+              fiberG: Number(ingredient.fiberG)
+            }))
+          };
+          renderMealDishEstimate();
+        } else {
+          document.getElementById("meal-dish-estimate-total").textContent = "Re-estimate nutrition before saving";
+          document.getElementById("meal-dish-estimate-macros").textContent = "";
+          document.getElementById("save-meal-dish-btn").disabled = true;
+        }
+      } else {
+        ingredientsContainer.insertAdjacentHTML("beforeend", mealIngredientRow({ name: "", quantity: 100, unit: "g" }));
+        document.getElementById("meal-dish-estimate-total").textContent = "Estimate before saving";
+        document.getElementById("meal-dish-estimate-macros").textContent = "";
+        document.getElementById("save-meal-dish-btn").disabled = true;
+      }
+      updateMealIngredientCount();
+      document.getElementById("meal-dish-estimate-error").classList.add("hidden");
+      document.getElementById("meal-dish-modal").classList.remove("hidden");
+    }
+
+    function closeMealDishModal() {
+      document.getElementById("meal-dish-modal").classList.add("hidden");
+      editingMealDishId = null;
+      mealDishEstimate = null;
+    }
+
+    async function estimateMealDishCalories() {
+      const data = getMealDishFormData();
+      const errorBox = document.getElementById("meal-dish-estimate-error");
+      if (!data) {
+        errorBox.textContent = "Enter a dish name and valid ingredient quantities and units.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+      const button = document.getElementById("estimate-meal-calories-btn");
+      button.disabled = true;
+      button.textContent = "Estimating…";
+      errorBox.classList.add("hidden");
+      try {
+        const result = await apiRequest("/api/meal-tracker/estimate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dishName: data.name, ingredients: data.ingredients })
+        });
+        const byIndex = new Map(result.ingredients.map(item => [item.index, item]));
+        const nutrientKeys = ["calories", "proteinG", "carbohydratesG", "totalFatG", "fiberG"];
+        if (data.ingredients.some((_, index) => !byIndex.has(index) ||
+            nutrientKeys.some(key => !Number.isFinite(Number(byIndex.get(index)[key]))))) {
+          throw new Error("The calorie estimate was incomplete. Please try again.");
+        }
+        mealDishEstimate = {
+          fingerprint: mealDishFingerprint(data),
+          ingredients: data.ingredients.map((_, index) => Object.fromEntries(
+            nutrientKeys.map(key => [key, Number(byIndex.get(index)[key])])
+          ))
+        };
+        renderMealDishEstimate();
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove("hidden");
+        mealDishEstimate = null;
+        document.getElementById("save-meal-dish-btn").disabled = true;
+      } finally {
+        button.disabled = false;
+        button.textContent = "Estimate nutrition";
+      }
+    }
+
+    async function saveMealDish(event) {
+      event.preventDefault();
+      const data = getMealDishFormData();
+      if (!data) {
+        showToast("Enter a dish name and valid ingredient quantities and units.");
+        return;
+      }
+      if (!mealDishEstimate || mealDishEstimate.fingerprint !== mealDishFingerprint(data)) {
+        await estimateMealDishCalories();
+        if (!mealDishEstimate) return;
+      }
+      const dish = {
+        id: editingMealDishId || crypto.randomUUID(),
+        name: data.name,
+        mealType: data.mealType,
+        ingredients: data.ingredients.map((ingredient, index) => ({
+          ...ingredient, ...mealDishEstimate.ingredients[index]
+        })),
+        totalKcal: mealDishEstimate.ingredients.reduce((sum, item) => sum + item.calories, 0)
+      };
+      const previousDishes = mealLogDishes;
+      const nextDishes = editingMealDishId
+        ? mealLogDishes.map(item => item.id === editingMealDishId ? dish : item)
+        : [...mealLogDishes, dish];
+      await persistMealLog(nextDishes, previousDishes, mealWaterMl, mealWaterMl);
+    }
+
+    async function deleteTrackedMealDish(dishId) {
+      const dish = mealLogDishes.find(item => item.id === dishId);
+      if (!dish || !confirm(`Remove "${dish.name}" from today's meal log?`)) return;
+      await persistMealLog(
+        mealLogDishes.filter(item => item.id !== dishId),
+        mealLogDishes
+      );
+    }
+
+    async function persistMealLog(nextDishes, previousDishes, nextWaterMl = mealWaterMl, previousWaterMl = mealWaterMl) {
+      const status = document.getElementById("meal-log-save-status");
+      status.textContent = "Saving today's meals…";
+      try {
+        const result = await apiRequest(`/api/meal-tracker/daily/${formatLocalDate()}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dishes: nextDishes, waterMl: nextWaterMl })
+        });
+        mealLogDishes = result.dishes;
+        mealWaterMl = Number(result.waterMl || 0);
+        renderMealLog();
+        closeMealDishModal();
+        status.textContent = "Saved to your account.";
+        showToast("Meal log saved.");
+      } catch (error) {
+        mealLogDishes = previousDishes;
+        mealWaterMl = previousWaterMl;
+        renderMealLog();
+        status.textContent = "Could not save your meal log.";
+        showToast(error.message);
+      }
     }
 
     // -----------------------------------------------------------------------
@@ -1288,7 +2111,7 @@
         const matchedCount = rec.ingredients.filter(i => selectedFridgeIngredients.has(i.key)).length;
         return `
           <article onclick="openRecipeDetail('${rec.id}')"
-            class="theme-surface border overflow-hidden flex flex-col justify-between cursor-pointer group hover:-translate-y-1 transition-all duration-300">
+            class="flex flex-col justify-between overflow-hidden transition-all duration-300 border cursor-pointer theme-surface group hover:-translate-y-1">
             <div>
               <!-- Visual Header Card -->
               <div class="h-44 bg-gradient-to-br ${rec.gradient} p-5 flex flex-col justify-between text-white relative">
@@ -1297,14 +2120,14 @@
                     ${escapeHtml(rec.category)}
                   </span>
                   <span class="px-2.5 py-1 rounded-lg bg-black/30 backdrop-blur-md text-[11px] font-mono">
-                    <i class="fa-regular fa-clock mr-1"></i>${escapeHtml(rec.prepTime)}
+                    <i class="mr-1 fa-regular fa-clock"></i>${escapeHtml(rec.prepTime)}
                   </span>
                 </div>
 
                 <div class="flex items-end justify-between">
                   <div>
-                    <p class="text-xs text-white/80 font-medium">${escapeHtml(rec.creator)}</p>
-                    <h3 class="theme-heading text-xl font-bold leading-snug group-hover:underline">${escapeHtml(rec.title)}</h3>
+                    <p class="text-xs font-medium text-white/80">${escapeHtml(rec.creator)}</p>
+                    <h3 class="text-xl font-bold leading-snug theme-heading group-hover:underline">${escapeHtml(rec.title)}</h3>
                   </div>
                   <span class="text-3xl drop-shadow">${escapeHtml(rec.emoji)}</span>
                 </div>
@@ -1330,7 +2153,7 @@
 
                 ${matchedCount > 0 ? `
                   <div class="text-xs font-semibold text-emerald-600 bg-emerald-500/10 px-2.5 py-1.5 rounded-lg">
-                    <i class="fa-solid fa-check-circle mr-1"></i>Matches ${matchedCount} ingredient${matchedCount > 1 ? "s" : ""} in your fridge!
+                    <i class="mr-1 fa-solid fa-check-circle"></i>Matches ${matchedCount} ingredient${matchedCount > 1 ? "s" : ""} in your fridge!
                   </div>
                 ` : ""}
               </div>
@@ -1646,27 +2469,27 @@
       const stepsHtml = rec.steps.map((step, idx) => `
         <div class="p-4 rounded-xl border theme-border theme-surface-alt space-y-1.5">
           <div class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full theme-accent-bg text-xs font-bold flex items-center justify-center">${idx + 1}</span>
-            <span class="text-xs font-bold uppercase tracking-wider theme-text-muted">Step ${idx + 1}</span>
+            <span class="flex items-center justify-center w-6 h-6 text-xs font-bold rounded-full theme-accent-bg">${idx + 1}</span>
+            <span class="text-xs font-bold tracking-wider uppercase theme-text-muted">Step ${idx + 1}</span>
           </div>
-          <p class="text-sm sm:text-base leading-relaxed">${escapeHtml(step.text)}</p>
-          ${step.tip ? `<p class="text-xs theme-text-secondary italic pt-1"><i class="fa-solid fa-lightbulb mr-1 text-amber-500"></i>Tip: ${escapeHtml(step.tip)}</p>` : ""}
+          <p class="text-sm leading-relaxed sm:text-base">${escapeHtml(step.text)}</p>
+          ${step.tip ? `<p class="pt-1 text-xs italic theme-text-secondary"><i class="mr-1 fa-solid fa-lightbulb text-amber-500"></i>Tip: ${escapeHtml(step.tip)}</p>` : ""}
         </div>
       `).join("");
       const reelUrl = /^https:\/\/(www\.)?instagram\.com\/reel\//i.test(rec.reelUrl) ? rec.reelUrl : "#";
       const hasNutrition = hasRecipeNutrition(rec);
       const nutritionHtml = hasNutrition ? `
-        <div class="grid grid-cols-3 gap-x-3 gap-y-2 text-xs sm:text-sm">
+        <div class="grid grid-cols-3 text-xs gap-x-3 gap-y-2 sm:text-sm">
           <span class="font-bold theme-text-muted">Nutrient</span>
-          <span class="text-right font-bold theme-text-muted">Whole recipe</span>
-          <span class="text-right font-bold theme-text-muted">Per serving</span>
+          <span class="font-bold text-right theme-text-muted">Whole recipe</span>
+          <span class="font-bold text-right theme-text-muted">Per serving</span>
           ${NUTRIENT_DISPLAY.map(([label, key, unit]) => {
             const whole = Number(rec.nutrition[key] || 0) * currentScale;
             const perServing = Number(rec.nutrition[key] || 0) / Number(rec.servings || 1);
             return `
               <span class="theme-text-secondary">${label}</span>
-              <span class="text-right font-mono">${formatQuantity(Math.round(whole * 100) / 100)} ${unit}</span>
-              <span class="text-right font-mono">${formatQuantity(Math.round(perServing * 100) / 100)} ${unit}</span>
+              <span class="font-mono text-right">${formatQuantity(Math.round(whole * 100) / 100)} ${unit}</span>
+              <span class="font-mono text-right">${formatQuantity(Math.round(perServing * 100) / 100)} ${unit}</span>
             `;
           }).join("")}
         </div>
@@ -1674,7 +2497,7 @@
         <div class="text-sm theme-text-secondary">
           <p class="mb-3">${rec.nutritionLoading ? "Estimating macros and micronutrients from the ingredient quantities…" : "Nutrition estimates are not available yet. Estimate protein, fiber, minerals, vitamins, and other nutrients for this recipe."}</p>
           <button onclick="estimateRecipeNutrition('${rec.id}')" ${rec.nutritionLoading ? "disabled" : ""}
-            class="theme-accent-bg px-4 py-2 rounded-xl text-xs font-bold disabled:opacity-60">
+            class="px-4 py-2 text-xs font-bold theme-accent-bg rounded-xl disabled:opacity-60">
             ${rec.nutritionLoading ? "Estimating…" : "Estimate nutrition"}
           </button>
         </div>
@@ -1683,7 +2506,7 @@
       document.getElementById("recipe-modal-content").innerHTML = `
         <!-- Banner -->
         <div class="bg-gradient-to-br ${rec.gradient} p-6 sm:p-8 text-white relative">
-          <button onclick="closeRecipeModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/35 hover:bg-black/50 flex items-center justify-center text-white transition">
+          <button onclick="closeRecipeModal()" class="absolute flex items-center justify-center text-white transition rounded-full top-4 right-4 w-9 h-9 bg-black/35 hover:bg-black/50">
             <i class="fa-solid fa-xmark"></i>
           </button>
 
@@ -1691,11 +2514,11 @@
             <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-semibold">${escapeHtml(rec.category)}</span>
             <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-semibold">${escapeHtml(recipeMealType(rec))}</span>
             <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-semibold">${escapeHtml(recipeDietType(rec))}</span>
-            <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-mono"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(rec.prepTime)}</span>
+            <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-mono"><i class="mr-1 fa-regular fa-clock"></i>${escapeHtml(rec.prepTime)}</span>
             <span class="px-2.5 py-1 rounded-lg bg-black/30 text-xs font-mono">${escapeHtml(rec.calories)}</span>
           </div>
 
-          <h2 class="theme-heading text-2xl sm:text-4xl font-bold mb-2">${escapeHtml(rec.emoji)} ${escapeHtml(rec.title)}</h2>
+          <h2 class="mb-2 text-2xl font-bold theme-heading sm:text-4xl">${escapeHtml(rec.emoji)} ${escapeHtml(rec.title)}</h2>
           <div class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-white/90">
             <span>Saved from <strong>${escapeHtml(rec.creator)}</strong></span>
             <a href="${escapeHtml(reelUrl)}" target="_blank" rel="noopener noreferrer"
@@ -1708,7 +2531,7 @@
         </div>
 
         <!-- Action Bar: Cook Mode + Scaler + Unit Toggle -->
-        <div class="p-4 sm:px-8 border-b theme-border theme-surface-alt flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3 p-4 border-b sm:px-8 theme-border theme-surface-alt">
           <button onclick="startCookMode('${rec.id}')"
             class="theme-accent-bg px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow flex items-center gap-2 transition cursor-pointer">
             <i class="fa-solid fa-fire-burner"></i>
@@ -1717,7 +2540,7 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <!-- Serving Multiplier -->
-            <div class="flex items-center rounded-xl border theme-border theme-surface p-1 text-xs font-bold">
+            <div class="flex items-center p-1 text-xs font-bold border rounded-xl theme-border theme-surface">
               ${[0.5, 1, 2, 3].map(mult => `
                 <button onclick="setRecipeScale(${mult})"
                   class="px-2.5 py-1 rounded-lg transition ${currentScale === mult ? "theme-accent-bg" : "theme-text-muted"}">
@@ -1727,7 +2550,7 @@
             </div>
 
             <!-- Unit Toggle -->
-            <div class="flex items-center rounded-xl border theme-border theme-surface p-1 text-xs font-bold">
+            <div class="flex items-center p-1 text-xs font-bold border rounded-xl theme-border theme-surface">
               <button onclick="setUnitSystem('imperial')"
                 class="px-2.5 py-1 rounded-lg transition ${currentUnitSystem === "imperial" ? "theme-accent-bg" : "theme-text-muted"}">
                 Cups / Spoons
@@ -1741,10 +2564,10 @@
         </div>
 
         <!-- Two-Column Ingredients & Steps -->
-        <div class="p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8">
-          <div class="md:col-span-5 space-y-3">
+        <div class="grid grid-cols-1 gap-6 p-6 sm:p-8 md:grid-cols-12 sm:gap-8">
+          <div class="space-y-3 md:col-span-5">
             <div class="flex items-center justify-between">
-              <h3 class="theme-heading text-lg font-bold">Ingredients</h3>
+              <h3 class="text-lg font-bold theme-heading">Ingredients</h3>
               <span class="text-xs font-semibold theme-accent-soft px-2.5 py-0.5 rounded-full">${scaledServings} Servings</span>
             </div>
             <ul class="divide-y theme-border">
@@ -1752,17 +2575,17 @@
             </ul>
           </div>
 
-          <div class="md:col-span-7 space-y-3">
-            <h3 class="theme-heading text-lg font-bold">Cooking Steps</h3>
+          <div class="space-y-3 md:col-span-7">
+            <h3 class="text-lg font-bold theme-heading">Cooking Steps</h3>
             <div class="space-y-3">
               ${stepsHtml}
             </div>
           </div>
         </div>
-        <section class="px-6 sm:px-8 pb-6">
-          <div class="rounded-2xl border theme-border theme-surface-alt p-4 sm:p-5 space-y-3">
+        <section class="px-6 pb-6 sm:px-8">
+          <div class="p-4 space-y-3 border rounded-2xl theme-border theme-surface-alt sm:p-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h3 class="theme-heading text-lg font-bold">Macros &amp; Micronutrients</h3>
+              <h3 class="text-lg font-bold theme-heading">Macros &amp; Micronutrients</h3>
               <span class="text-[11px] theme-text-muted">AI-generated estimates</span>
             </div>
             ${nutritionHtml}
@@ -1772,14 +2595,14 @@
             </p>
           </div>
         </section>
-        <div class="px-6 sm:px-8 pb-8 space-y-3">
+        <div class="px-6 pb-8 space-y-3 sm:px-8">
           <div class="flex items-center justify-between gap-3">
-            <h3 class="theme-heading text-lg font-bold">Kitchen Notes</h3>
+            <h3 class="text-lg font-bold theme-heading">Kitchen Notes</h3>
             <button onclick="deleteRecipe('${rec.id}')" class="text-xs font-semibold text-red-600 hover:underline">Delete recipe</button>
           </div>
           <textarea id="recipe-notes" maxlength="10000" rows="3" placeholder="Add your kitchen notes, substitutions, or reminders…"
             class="w-full px-3.5 py-3 rounded-xl border theme-border theme-surface-alt text-sm focus:outline-none">${escapeHtml(rec.notes || "")}</textarea>
-          <button onclick="saveKitchenNotes('${rec.id}')" class="theme-accent-bg px-4 py-2 rounded-xl text-xs font-bold">Save Notes</button>
+          <button onclick="saveKitchenNotes('${rec.id}')" class="px-4 py-2 text-xs font-bold theme-accent-bg rounded-xl">Save Notes</button>
         </div>
       `;
     }
@@ -1864,7 +2687,7 @@
 
         return `
           <li onclick="this.classList.toggle('line-through'); this.classList.toggle('opacity-40')"
-            class="p-3 rounded-xl bg-zinc-800/80 hover:bg-zinc-800 border border-zinc-700/70 flex items-center justify-between gap-2 cursor-pointer select-none transition">
+            class="flex items-center justify-between gap-2 p-3 transition border cursor-pointer select-none rounded-xl bg-zinc-800/80 hover:bg-zinc-800 border-zinc-700/70">
             <span>${ing.name}</span>
             <span class="font-mono text-sm font-bold text-amber-400">${amt}</span>
           </li>
@@ -2003,6 +2826,14 @@
     window.addEventListener("DOMContentLoaded", () => {
       setTheme(localStorage.getItem("reeltotable-theme") || "editorial", true);
       renderAuthHeader();
+      updateMealTrackerDate();
+      renderCalorieProfile();
+      renderMealLog();
+      navigateAppPage("dashboard");
+      document.querySelectorAll("#calorie-profile-editor input, #calorie-profile-editor select").forEach(input => {
+        input.addEventListener("input", renderCalorieProfilePreview);
+        input.addEventListener("change", renderCalorieProfilePreview);
+      });
       renderFridgeChips();
       renderRecipes();
       const shareParams = new URLSearchParams(window.location.search);

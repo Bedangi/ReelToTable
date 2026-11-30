@@ -30,6 +30,8 @@ Create a Render Blueprint from `render.yaml`, then set the secret `GEMINI_API_KE
 
 - `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
 - `GET /api/recipes`, `POST /api/recipes`, `PATCH /api/recipes/{id}/notes`, `POST /api/recipes/{id}/nutrition`, `DELETE /api/recipes/{id}`
+- `GET /api/meal-tracker/profile`, `PUT /api/meal-tracker/profile`, `POST /api/meal-tracker/estimate`
+- `GET /api/meal-tracker/daily/{YYYY-MM-DD}`, `PUT /api/meal-tracker/daily/{YYYY-MM-DD}`
 - `POST /api/extract-reel` with `{"url":"https://www.instagram.com/reel/SHORTCODE/"}`
 - `POST /api/import-json` as multipart form field `file`; poll `GET /api/import-json/{importId}` for status
 - `GET /api/health`
@@ -39,5 +41,7 @@ Authentication uses an HttpOnly, SameSite=Lax JWT cookie. Extraction and JSON im
 Nutrition is estimated by Gemini per ingredient quantity, then totaled for the recipe and per serving. Estimates include energy, macronutrients, sodium, cholesterol, calcium, iron, magnesium, potassium, and vitamins C and D; they are approximate and not medical advice. Missing estimates are calculated automatically when a saved recipe is opened.
 
 Extracted recipes are tagged with a meal type (breakfast, lunch, dinner, snack, or dessert) and diet type. Egg-containing recipes are classified as non-vegetarian. The cookbook filters can combine these tags with the existing search, cuisine/category, and fridge filters; fridge filters support custom ingredients, suggest ingredients from saved recipes, and match normalized ingredient names. Older recipes receive best-effort tags when loaded.
+
+The Meal Tracker stores an adult user's profile and daily dish/ingredient/water logs in MongoDB, scoped to that user and local calendar date. Daily targets use Mifflin–St Jeor with an activity multiplier and a modest 300 kcal goal adjustment. Macro targets use body-weight-based protein (0.8 g/kg for sedentary maintenance, 1.8 g/kg for non-sedentary or gain goals, 2.0 g/kg for fat loss), 27.5% of calories for fat, remaining calories for carbohydrates, and 14 g fiber per 1,000 kcal. Water target is 32.5 ml/kg (the midpoint of 30–35 ml/kg), with 250 ml per tracked cup. Gemini estimates calories, protein, carbohydrates, fat, and fiber for each entered ingredient quantity. These general nutrition and hydration estimates are approximate and are not medical advice.
 
 The JSON import queue and its progress are held in application memory and run as FastAPI background tasks. Run one app process/instance when using this queue; use a durable external task queue before scaling horizontally or requiring recovery across restarts.

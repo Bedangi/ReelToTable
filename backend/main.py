@@ -8,7 +8,7 @@ import re
 import secrets
 import tempfile
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal, Optional
 from urllib.parse import urlparse
@@ -121,6 +121,67 @@ class NotesUpdate(BaseModel):
     notes: str = Field(max_length=10000)
 
 
+class MealTrackerProfile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sex: Literal["male", "female", "unspecified"]
+    age: int = Field(ge=18, le=100)
+    weightKg: float = Field(gt=20, le=400)
+    heightCm: float = Field(gt=100, le=250)
+    activityLevel: Literal["sedentary", "light", "moderate", "active", "very_active"]
+    goal: Literal["lose", "maintain", "gain"]
+
+
+class MealIngredientInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=200)
+    quantity: float = Field(gt=0, le=100000)
+    unit: str = Field(min_length=1, max_length=40)
+
+
+class MealCalorieEstimateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dishName: str = Field(min_length=1, max_length=200)
+    ingredients: list[MealIngredientInput] = Field(min_length=1, max_length=50)
+
+
+class MealCalorieEstimateItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    index: int = Field(ge=0)
+    energyKcal: float = Field(ge=0)
+    proteinG: float = Field(ge=0)
+    carbohydratesG: float = Field(ge=0)
+    totalFatG: float = Field(ge=0)
+    fiberG: float = Field(ge=0)
+
+
+class MealCalorieEstimates(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ingredients: list[MealCalorieEstimateItem]
+
+
+class TrackedIngredient(MealIngredientInput):
+    calories: float = Field(ge=0)
+    proteinG: float = Field(default=0, ge=0)
+    carbohydratesG: float = Field(default=0, ge=0)
+    totalFatG: float = Field(default=0, ge=0)
+    fiberG: float = Field(default=0, ge=0)
+
+
+class TrackedDish(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    id: str = Field(min_length=1, max_length=80)
+    name: str = Field(min_length=1, max_length=200)
+    mealType: Literal["Breakfast", "Lunch", "Snacks", "Dinner"]
+    ingredients: list[TrackedIngredient] = Field(min_length=1, max_length=50)
+    totalKcal: float = Field(ge=0)
+
+
+class MealLogUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dishes: list[TrackedDish] = Field(default_factory=list, max_length=100)
+    waterMl: int = Field(default=0, ge=0, le=50000)
+
+
 class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: EmailStr
@@ -229,6 +290,35 @@ NUTRITION_ESTIMATION_SCHEMA = types.Schema(
                 required=["index", "nutrition"],
             ),
         ),
+    },
+    required=["ingredients"],
+)
+
+MEAL_CALORIE_ESTIMATION_SCHEMA = types.Schema(
+    type=types.Type.OBJECT,
+    properties={
+        "ingredients": types.Schema(
+            type=types.Type.ARRAY,
+            items=types.Schema(
+                type=types.Type.OBJECT,
+                properties={
+                    "index": types.Schema(type=types.Type.INTEGER),
+                    "energyKcal": types.Schema(type=types.Type.NUMBER),
+                    "proteinG": types.Schema(type=types.Type.NUMBER),
+                    "carbohydratesG": types.Schema(type=types.Type.NUMBER),
+                    "totalFatG": types.Schema(type=types.Type.NUMBER),
+                    "fiberG": types.Schema(type=types.Type.NUMBER),
+                },
+                required=[
+                    "index",
+                    "energyKcal",
+                    "proteinG",
+                    "carbohydratesG",
+                    "totalFatG",
+                    "fiberG",
+                ],
+            ),
+        )
     },
     required=["ingredients"],
 )
@@ -471,6 +561,7 @@ async def startup() -> None:
     mongo_db = mongo_client[os.getenv("MONGODB_DATABASE", "reeltotable")]
     await mongo_db.users.create_index([("email", ASCENDING)], unique=True)
     await mongo_db.recipes.create_index([("userId", ASCENDING), ("createdAt", ASCENDING)])
+    await mongo_db.meal_logs.create_index([("userId", ASCENDING), ("date", ASCENDING)], unique=True)
 
 
 @app.on_event("shutdown")
@@ -629,6 +720,172 @@ async def remove_recipe(recipe_id: str, user: dict = Depends(authenticated_user)
     if not await delete_recipe(user["id"], recipe_id):
         raise HTTPException(status_code=404, detail="Recipe not found.")
     return {"ok": True}
+
+
+def calorie_target(profile: dict) -> dict:
+    sex_adjustment = {"male": 5, "female": -161, "unspecified": -78}
+    activity_factors = {
+        "sedentary": 1.2,
+        "light": 1.375,
+        "moderate": 1.55,
+        "active": 1.725,
+        "very_active": 1.9,
+    }
+    bmr = (
+        10 * profile["weightKg"]
+        + 6.25 * profile["heightCm"]
+        - 5 * profile["age"]
+        + sex_adjustment[profile["sex"]]
+    )
+    maintenance = bmr * activity_factors[profile["activityLevel"]]
+    goal_adjustments = {"lose": -300, "maintain": 0, "gain": 300}
+    target = max(bmr, maintenance + goal_adjustments[profile["goal"]])
+    if profile["goal"] == "lose":
+        protein_factor = 2.0
+    elif profile["activityLevel"] == "sedentary" and profile["goal"] == "maintain":
+        protein_factor = 0.8
+    else:
+        protein_factor = 1.8
+    protein_g = profile["weightKg"] * protein_factor
+    fat_g = target * 0.275 / 9
+    carbs_g = max(0, (target - protein_g * 4 - fat_g * 9) / 4)
+    return {
+        "bmrKcal": round(bmr),
+        "maintenanceKcal": round(maintenance),
+        "targetKcal": round(target),
+        "nutritionTargets": {
+            "proteinG": round(protein_g, 1),
+            "totalFatG": round(fat_g, 1),
+            "carbohydratesG": round(carbs_g, 1),
+            "fiberG": round(target * 14 / 1000, 1),
+            "waterMl": round(profile["weightKg"] * 32.5),
+        },
+    }
+
+
+def validate_meal_date(meal_date: str) -> str:
+    try:
+        parsed = date.fromisoformat(meal_date)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Date must use YYYY-MM-DD format.") from exc
+    if parsed.isoformat() != meal_date:
+        raise HTTPException(status_code=422, detail="Date must use YYYY-MM-DD format.")
+    return meal_date
+
+
+@app.get("/api/meal-tracker/profile")
+async def get_meal_tracker_profile(user: dict = Depends(authenticated_user)) -> dict:
+    profile = user.get("meal_tracker_profile")
+    if profile is None:
+        return {"profile": None, "calorieGoal": None}
+    profile = MealTrackerProfile.model_validate(profile).model_dump()
+    return {"profile": profile, "calorieGoal": calorie_target(profile)}
+
+
+@app.put("/api/meal-tracker/profile")
+async def save_meal_tracker_profile(
+    body: MealTrackerProfile, user: dict = Depends(authenticated_user)
+) -> dict:
+    profile = body.model_dump()
+    await mongo_db.users.update_one(
+        {"id": user["id"]}, {"$set": {"meal_tracker_profile": profile}}
+    )
+    return {"profile": profile, "calorieGoal": calorie_target(profile)}
+
+
+@app.post("/api/meal-tracker/estimate")
+async def estimate_meal_calories(
+    body: MealCalorieEstimateRequest, user: dict = Depends(authenticated_user)
+) -> dict:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=503, detail="Calorie estimates require GEMINI_API_KEY.")
+
+    prompt = (
+        "Estimate nutrition for each listed ingredient quantity for the named dish. Each estimate must "
+        "cover exactly the quantity and unit provided. Return energyKcal, proteinG, carbohydratesG, "
+        "totalFatG, and fiberG as non-negative numbers. Return every zero-based input index exactly once, "
+        "in any order. Treat volume, mass, and count units realistically; do not estimate the whole recipe "
+        "for each ingredient. These estimates are approximate; use reasonable food averages when exact "
+        "brand or preparation details are unavailable.\n\n"
+        f"Dish: {body.dishName}\n"
+        f"Ingredients: {json.dumps([item.model_dump() for item in body.ingredients], ensure_ascii=False)}"
+    )
+    client = genai.Client(api_key=api_key)
+    try:
+        result = await asyncio.to_thread(
+            client.models.generate_content,
+            model="gemini-2.5-flash",
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                response_schema=MEAL_CALORIE_ESTIMATION_SCHEMA,
+            ),
+        )
+        parsed = result.parsed
+        if isinstance(parsed, MealCalorieEstimates):
+            estimates = parsed
+        elif parsed is not None:
+            estimates = MealCalorieEstimates.model_validate(parsed)
+        else:
+            estimates = MealCalorieEstimates.model_validate_json(result.text)
+        if sorted(item.index for item in estimates.ingredients) != list(range(len(body.ingredients))):
+            raise ValueError("Gemini returned an incomplete calorie estimate.")
+        return {
+            "ingredients": [
+                {
+                    "index": item.index,
+                    "calories": item.energyKcal,
+                    "proteinG": item.proteinG,
+                    "carbohydratesG": item.carbohydratesG,
+                    "totalFatG": item.totalFatG,
+                    "fiberG": item.fiberG,
+                }
+                for item in estimates.ingredients
+            ]
+        }
+    except Exception as exc:
+        logger.exception("Meal calorie estimation failed")
+        raise HTTPException(status_code=502, detail="Could not estimate nutrition for this dish.") from exc
+
+
+@app.get("/api/meal-tracker/daily/{meal_date}")
+async def get_meal_log(
+    meal_date: str, user: dict = Depends(authenticated_user)
+) -> dict:
+    meal_date = validate_meal_date(meal_date)
+    log = await mongo_db.meal_logs.find_one(
+        {"userId": user["id"], "date": meal_date}, {"_id": 0}
+    )
+    if not log:
+        return {"date": meal_date, "dishes": [], "waterMl": 0}
+    return {
+        "date": meal_date,
+        "dishes": log.get("dishes", []),
+        "waterMl": log.get("waterMl", 0),
+    }
+
+
+@app.put("/api/meal-tracker/daily/{meal_date}")
+async def save_meal_log(
+    meal_date: str, body: MealLogUpdate, user: dict = Depends(authenticated_user)
+) -> dict:
+    meal_date = validate_meal_date(meal_date)
+    dishes = []
+    for dish in body.dishes:
+        saved = dish.model_dump()
+        saved["totalKcal"] = sum(ingredient["calories"] for ingredient in saved["ingredients"])
+        dishes.append(saved)
+    now = utc_now().isoformat()
+    await mongo_db.meal_logs.update_one(
+        {"userId": user["id"], "date": meal_date},
+        {
+            "$set": {"dishes": dishes, "waterMl": body.waterMl, "updatedAt": now},
+            "$setOnInsert": {"userId": user["id"], "date": meal_date, "createdAt": now},
+        },
+        upsert=True,
+    )
+    return {"date": meal_date, "dishes": dishes, "waterMl": body.waterMl}
 
 
 def fetch_reel(url: str, folder: str) -> tuple[dict, str]:
