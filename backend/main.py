@@ -121,6 +121,10 @@ class NotesUpdate(BaseModel):
     notes: str = Field(max_length=10000)
 
 
+class FavoriteUpdate(BaseModel):
+    favorite: bool
+
+
 class MealTrackerProfile(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sex: Literal["male", "female", "unspecified"]
@@ -456,6 +460,7 @@ def recipe_public(recipe: dict) -> dict:
     recipe = dict(recipe)
     recipe.pop("_id", None)
     recipe["id"] = str(recipe.get("id", ""))
+    recipe["favorite"] = bool(recipe.get("favorite", False))
     recipe["mealType"] = infer_meal_type(recipe)
     recipe["dietType"] = infer_diet_type(recipe)
     if isinstance(recipe.get("createdAt"), datetime):
@@ -482,6 +487,7 @@ async def save_recipe(user_id: str, data: dict) -> dict:
         "id": str(uuid.uuid4()),
         "userId": user_id,
         **data,
+        "favorite": False,
         "notes": "",
         "createdAt": utc_now().isoformat(),
     }
@@ -502,6 +508,13 @@ async def find_recipe(user_id: str, recipe_id: str) -> Optional[dict]:
 async def update_recipe_notes(user_id: str, recipe_id: str, notes: str) -> bool:
     result = await mongo_db.recipes.update_one(
         {"id": recipe_id, "userId": user_id}, {"$set": {"notes": notes}}
+    )
+    return result.matched_count > 0
+
+
+async def update_recipe_favorite(user_id: str, recipe_id: str, favorite: bool) -> bool:
+    result = await mongo_db.recipes.update_one(
+        {"id": recipe_id, "userId": user_id}, {"$set": {"favorite": favorite}}
     )
     return result.matched_count > 0
 
@@ -645,6 +658,15 @@ async def patch_notes(
     if not await update_recipe_notes(user["id"], recipe_id, body.notes):
         raise HTTPException(status_code=404, detail="Recipe not found.")
     return {"ok": True, "notes": body.notes}
+
+
+@app.patch("/api/recipes/{recipe_id}/favorite")
+async def patch_favorite(
+    recipe_id: str, body: FavoriteUpdate, user: dict = Depends(authenticated_user)
+) -> dict:
+    if not await update_recipe_favorite(user["id"], recipe_id, body.favorite):
+        raise HTTPException(status_code=404, detail="Recipe not found.")
+    return {"ok": True, "favorite": body.favorite}
 
 
 async def estimate_saved_recipe_nutrition(recipe: dict) -> dict:

@@ -29,7 +29,7 @@ Create a Render Blueprint from `render.yaml`, then set the secret `GEMINI_API_KE
 ## API overview
 
 - `POST /api/auth/signup`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-- `GET /api/recipes`, `POST /api/recipes`, `PATCH /api/recipes/{id}/notes`, `POST /api/recipes/{id}/nutrition`, `DELETE /api/recipes/{id}`
+- `GET /api/recipes`, `POST /api/recipes`, `PATCH /api/recipes/{id}/notes`, `PATCH /api/recipes/{id}/favorite`, `POST /api/recipes/{id}/nutrition`, `DELETE /api/recipes/{id}`
 - `GET /api/meal-tracker/profile`, `PUT /api/meal-tracker/profile`, `POST /api/meal-tracker/estimate`
 - `GET /api/meal-tracker/daily/{YYYY-MM-DD}`, `PUT /api/meal-tracker/daily/{YYYY-MM-DD}`
 - `POST /api/extract-reel` with `{"url":"https://www.instagram.com/reel/SHORTCODE/"}`
