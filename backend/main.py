@@ -7,6 +7,7 @@ import os
 import re
 import secrets
 import tempfile
+import unicodedata
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -15,14 +16,14 @@ from urllib.parse import urlparse
 
 import jwt
 from dotenv import load_dotenv
-from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 from pymongo import ASCENDING, AsyncMongoClient
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import DuplicateKeyError, OperationFailure
 from yt_dlp import YoutubeDL
 
 load_dotenv()
@@ -37,6 +38,21 @@ MAX_IMPORT_BYTES = 10 * 1024 * 1024
 MAX_VIDEO_BYTES = 100 * 1024 * 1024
 MEAL_TYPE_OPTIONS = ("Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Other")
 DIET_TYPE_OPTIONS = ("Vegetarian", "Non-vegetarian")
+PANTRY_NAME_ALIASES = {
+    "aubergine": "eggplant",
+    "aubergines": "eggplant",
+    "cilantro": "coriander",
+    "courgette": "zucchini",
+    "courgettes": "zucchini",
+    "garbanzo": "chickpea",
+    "garbanzos": "chickpea",
+    "chilli": "chili",
+    "chillies": "chili",
+    "yoghurt": "yogurt",
+}
+PANTRY_PREPARATION_WORDS = {
+    "chopped", "crushed", "cubed", "diced", "grated", "minced", "sliced", "finely",
+}
 
 app = FastAPI(title="ReelToTable API", version="1.0.0")
 logger = logging.getLogger("reeltotable")
@@ -99,7 +115,7 @@ class RecipeData(BaseModel):
     model_config = ConfigDict(extra="forbid")
     title: str = Field(min_length=1, max_length=200)
     creator: str = Field(default="Instagram creator", max_length=120)
-    reelUrl: str = Field(max_length=500)
+    reelUrl: str = Field(default="", max_length=500)
     category: str = Field(default="Other", max_length=60)
     mealType: Optional[Literal["Breakfast", "Lunch", "Dinner", "Snack", "Dessert", "Other"]] = None
     dietType: Optional[Literal["Vegetarian", "Non-vegetarian"]] = None
@@ -184,6 +200,16 @@ class MealLogUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
     dishes: list[TrackedDish] = Field(default_factory=list, max_length=100)
     waterMl: int = Field(default=0, ge=0, le=50000)
+
+
+class PantryStockCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=200)
+    quantity: float = Field(gt=0, le=1_000_000)
+    unit: str = Field(min_length=1, max_length=40)
+    category: Optional[str] = Field(default=None, max_length=60)
+    shelfLifeDays: Optional[int] = Field(default=None, ge=0, le=3650)
+    purchaseDate: Optional[date] = None
 
 
 class SignupRequest(BaseModel):
@@ -575,6 +601,15 @@ async def startup() -> None:
     await mongo_db.users.create_index([("email", ASCENDING)], unique=True)
     await mongo_db.recipes.create_index([("userId", ASCENDING), ("createdAt", ASCENDING)])
     await mongo_db.meal_logs.create_index([("userId", ASCENDING), ("date", ASCENDING)], unique=True)
+    await mongo_db.pantry_batches.create_index(
+        [("userId", ASCENDING), ("purchaseDate", ASCENDING), ("createdAt", ASCENDING)]
+    )
+    await mongo_db.pantry_batches.create_index(
+        [("userId", ASCENDING), ("normalizedName", ASCENDING), ("unit", ASCENDING), ("remainingQuantity", ASCENDING)]
+    )
+    await mongo_db.pantry_deductions.create_index(
+        [("userId", ASCENDING), ("date", ASCENDING), ("dishId", ASCENDING)], unique=True
+    )
 
 
 @app.on_event("shutdown")
@@ -647,7 +682,8 @@ async def get_recipes(user: dict = Depends(authenticated_user)) -> dict:
 @app.post("/api/recipes", status_code=201)
 async def create_recipe(body: RecipeCreate, user: dict = Depends(authenticated_user)) -> dict:
     data = body.model_dump()
-    data["reelUrl"] = validate_reel_url(data["reelUrl"])
+    reel_url = data["reelUrl"].strip()
+    data["reelUrl"] = validate_reel_url(reel_url) if reel_url else ""
     return {"recipe": await save_recipe(user["id"], data)}
 
 
@@ -871,6 +907,308 @@ async def estimate_meal_calories(
         raise HTTPException(status_code=502, detail="Could not estimate nutrition for this dish.") from exc
 
 
+def normalize_pantry_item_name(value: str) -> str:
+    value = unicodedata.normalize("NFKD", value)
+    value = re.sub(r"\([^)]*\)", " ", value).encode("ascii", "ignore").decode("ascii")
+    words = re.sub(r"&", " and ", value).casefold()
+    words = re.sub(r"[^a-z0-9]+", " ", words).split()
+    normalized = []
+    for word in words:
+        if word.isdigit() or word in PANTRY_PREPARATION_WORDS:
+            continue
+        word = PANTRY_NAME_ALIASES.get(word, word)
+        if word == "leaves":
+            word = "leaf"
+        elif word.endswith("ies") and len(word) > 4:
+            word = word[:-3] + "y"
+        elif re.search(r"(ches|shes|xes|zes)$", word):
+            word = word[:-2]
+        elif word.endswith("oes") and len(word) > 4:
+            word = word[:-2]
+        elif word.endswith("s") and len(word) > 3 and not re.search(r"(ss|us|is)$", word):
+            word = word[:-1]
+        if word == "clove":
+            continue
+        normalized.append(PANTRY_NAME_ALIASES.get(word, word))
+    return " ".join(normalized)
+
+
+def normalize_pantry_quantity(quantity: float, unit: str) -> tuple[float, str]:
+    unit_key = unicodedata.normalize("NFKC", unit).casefold().strip()
+    compact_unit = re.sub(r"[\s.]+", "", unit_key)
+    mass_units = {
+        "g": (1, "g"), "gram": (1, "g"), "grams": (1, "g"),
+        "kg": (1000, "g"), "kilogram": (1000, "g"), "kilograms": (1000, "g"), "kgs": (1000, "g"),
+        "mg": (0.001, "g"), "milligram": (0.001, "g"), "milligrams": (0.001, "g"),
+    }
+    volume_units = {
+        "ml": (1, "ml"), "milliliter": (1, "ml"), "milliliters": (1, "ml"),
+        "millilitre": (1, "ml"), "millilitres": (1, "ml"),
+        "l": (1000, "ml"), "liter": (1000, "ml"), "liters": (1000, "ml"),
+        "litre": (1000, "ml"), "litres": (1000, "ml"),
+    }
+    piece_units = {
+        "pc": "pcs", "pcs": "pcs", "piece": "pcs", "pieces": "pcs", "each": "pcs",
+        "clove": "pcs", "cloves": "pcs", "large": "pcs", "medium": "pcs", "small": "pcs",
+        "slice": "pcs", "slices": "pcs",
+    }
+    if compact_unit in mass_units:
+        factor, normalized_unit = mass_units[compact_unit]
+        return round(quantity * factor, 6), normalized_unit
+    if compact_unit in volume_units:
+        factor, normalized_unit = volume_units[compact_unit]
+        return round(quantity * factor, 6), normalized_unit
+    if compact_unit in piece_units:
+        return round(quantity, 6), piece_units[compact_unit]
+    return round(quantity, 6), unit_key
+
+
+def pantry_dish_signature(dish: dict) -> tuple:
+    ingredients = []
+    for ingredient in dish.get("ingredients", []):
+        quantity, unit = normalize_pantry_quantity(
+            float(ingredient["quantity"]), ingredient["unit"]
+        )
+        ingredients.append(
+            (normalize_pantry_item_name(ingredient["name"]), quantity, unit)
+        )
+    return tuple(sorted(ingredients))
+
+
+def pantry_stock_public(item: dict) -> dict:
+    fields = (
+        "id", "date", "purchaseDate", "name", "quantity", "unit",
+        "remainingQuantity", "category", "shelfLifeDays", "expiresOn", "createdAt",
+    )
+    return {field: item[field] for field in fields if field in item}
+
+
+async def pantry_snapshot(user_id: str, stock_date: str) -> dict:
+    today_cursor = mongo_db.pantry_batches.find(
+        {"userId": user_id, "purchaseDate": stock_date}
+    ).sort("createdAt", -1)
+    today_items = [pantry_stock_public(item) async for item in today_cursor]
+
+    available_cursor = mongo_db.pantry_batches.find(
+        {"userId": user_id, "remainingQuantity": {"$gt": 0}}
+    ).sort([("purchaseDate", 1), ("createdAt", 1)])
+    grouped = {}
+    async for batch in available_cursor:
+        key = (batch["normalizedName"], batch["unit"])
+        item = grouped.get(key)
+        if item is None:
+            item = {
+                "name": batch["name"],
+                "unit": batch["unit"],
+                "quantity": 0.0,
+                "category": batch.get("category"),
+                "expiresOn": batch.get("expiresOn"),
+                "batchCount": 0,
+            }
+            grouped[key] = item
+        item["quantity"] += float(batch["remainingQuantity"])
+        item["batchCount"] += 1
+        if not item["category"] and batch.get("category"):
+            item["category"] = batch["category"]
+        expires_on = batch.get("expiresOn")
+        if expires_on and (not item["expiresOn"] or expires_on < item["expiresOn"]):
+            item["expiresOn"] = expires_on
+
+    pantry_items = sorted(
+        grouped.values(), key=lambda item: item["name"].casefold()
+    )
+    for item in pantry_items:
+        item["quantity"] = round(item["quantity"], 6)
+    return {
+        "date": stock_date,
+        "todayItems": today_items,
+        "pantryItems": pantry_items,
+    }
+
+
+async def restore_pantry_dish(
+    user_id: str, meal_date: str, dish_id: str, session
+) -> None:
+    ledger = await mongo_db.pantry_deductions.find_one(
+        {"userId": user_id, "date": meal_date, "dishId": dish_id},
+        session=session,
+    )
+    if not ledger:
+        return
+    for ingredient in ledger.get("ingredients", []):
+        for allocation in ingredient.get("allocations", []):
+            result = await mongo_db.pantry_batches.update_one(
+                {"id": allocation["batchId"], "userId": user_id},
+                {"$inc": {"remainingQuantity": allocation["quantity"]}},
+                session=session,
+            )
+            if result.matched_count != 1:
+                raise RuntimeError("Pantry batch referenced by a meal deduction is missing.")
+    await mongo_db.pantry_deductions.delete_one(
+        {"userId": user_id, "date": meal_date, "dishId": dish_id},
+        session=session,
+    )
+
+
+async def deduct_pantry_dish(
+    user_id: str, meal_date: str, dish: dict, session, created_at: str
+) -> list[dict]:
+    ledger_ingredients = []
+    shortages = []
+    for ingredient in dish["ingredients"]:
+        normalized_name = normalize_pantry_item_name(ingredient["name"])
+        requested, unit = normalize_pantry_quantity(
+            float(ingredient["quantity"]), ingredient["unit"]
+        )
+        remaining = requested
+        allocations = []
+        cursor = mongo_db.pantry_batches.find(
+            {
+                "userId": user_id,
+                "normalizedName": normalized_name,
+                "unit": unit,
+                "purchaseDate": {"$lte": meal_date},
+                "remainingQuantity": {"$gt": 0},
+            },
+            session=session,
+        ).sort([("purchaseDate", 1), ("createdAt", 1)])
+        async for batch in cursor:
+            if remaining <= 0.000001:
+                break
+            available = float(batch["remainingQuantity"])
+            used = round(min(available, remaining), 6)
+            if used <= 0:
+                continue
+            result = await mongo_db.pantry_batches.update_one(
+                {
+                    "_id": batch["_id"],
+                    "userId": user_id,
+                    "remainingQuantity": {"$gte": used},
+                },
+                {"$inc": {"remainingQuantity": -used}},
+                session=session,
+            )
+            if result.matched_count:
+                allocations.append({"batchId": batch["id"], "quantity": used})
+                remaining = round(max(0, remaining - used), 6)
+        ledger_ingredients.append(
+            {
+                "name": ingredient["name"],
+                "normalizedName": normalized_name,
+                "quantity": requested,
+                "unit": unit,
+                "allocations": allocations,
+            }
+        )
+        if remaining > 0.000001:
+            shortages.append(
+                {"name": ingredient["name"], "quantity": remaining, "unit": unit}
+            )
+
+    await mongo_db.pantry_deductions.insert_one(
+        {
+            "userId": user_id,
+            "date": meal_date,
+            "dishId": dish["id"],
+            "dishName": dish["name"],
+            "ingredients": ledger_ingredients,
+            "createdAt": created_at,
+        },
+        session=session,
+    )
+    return shortages
+
+
+@app.get("/api/pantry")
+async def get_pantry(
+    stock_date: Optional[str] = Query(default=None, alias="date"),
+    user: dict = Depends(authenticated_user),
+) -> dict:
+    stock_date = validate_meal_date(stock_date or date.today().isoformat())
+    return await pantry_snapshot(user["id"], stock_date)
+
+
+@app.post("/api/pantry", status_code=201)
+async def add_pantry_stock(
+    body: PantryStockCreate, user: dict = Depends(authenticated_user)
+) -> dict:
+    name = body.name.strip()
+    normalized_name = normalize_pantry_item_name(name)
+    if not normalized_name:
+        raise HTTPException(status_code=422, detail="Enter a valid pantry item name.")
+    unit_text = body.unit.strip()
+    if not unit_text:
+        raise HTTPException(status_code=422, detail="Enter a unit for the pantry quantity.")
+    quantity, unit = normalize_pantry_quantity(body.quantity, unit_text)
+    purchase_date = body.purchaseDate or date.today()
+    stock_date = purchase_date.isoformat()
+    shelf_life = body.shelfLifeDays
+    expires_on = (
+        purchase_date + timedelta(days=shelf_life)
+    ).isoformat() if shelf_life is not None else None
+    category = body.category.strip() or None if body.category else None
+    item = {
+        "id": str(uuid.uuid4()),
+        "userId": user["id"],
+        "date": stock_date,
+        "purchaseDate": stock_date,
+        "name": name,
+        "normalizedName": normalized_name,
+        "quantity": quantity,
+        "unit": unit,
+        "originalQuantity": body.quantity,
+        "originalUnit": unit_text,
+        "remainingQuantity": quantity,
+        "category": category,
+        "shelfLifeDays": shelf_life,
+        "expiresOn": expires_on,
+        "createdAt": utc_now().isoformat(),
+    }
+    await mongo_db.pantry_batches.insert_one(item)
+    return {"item": pantry_stock_public(item)}
+
+
+@app.delete("/api/pantry/{batch_id}")
+async def delete_pantry_stock(
+    batch_id: str, user: dict = Depends(authenticated_user)
+) -> dict:
+    user_id = user["id"]
+
+    async def remove_batch(session) -> bool:
+        batch = await mongo_db.pantry_batches.find_one(
+            {"id": batch_id, "userId": user_id}, session=session
+        )
+        if not batch:
+            return False
+
+        await mongo_db.pantry_deductions.update_many(
+            {
+                "userId": user_id,
+                "ingredients.allocations.batchId": batch_id,
+            },
+            {"$pull": {"ingredients.$[].allocations": {"batchId": batch_id}}},
+            session=session,
+        )
+        result = await mongo_db.pantry_batches.delete_one(
+            {"id": batch_id, "userId": user_id}, session=session
+        )
+        return result.deleted_count == 1
+
+    try:
+        async with mongo_client.start_session() as session:
+            deleted = await session.with_transaction(remove_batch)
+    except OperationFailure as error:
+        if error.code in {20, 303}:
+            raise HTTPException(
+                status_code=503,
+                detail="Deleting pantry stock requires MongoDB transactions. Use MongoDB Atlas or another replica set.",
+            ) from error
+        raise
+    if not deleted:
+        raise HTTPException(status_code=404, detail="This pantry item was not found.")
+    return {"deleted": True, "id": batch_id}
+
+
 @app.get("/api/meal-tracker/daily/{meal_date}")
 async def get_meal_log(
     meal_date: str, user: dict = Depends(authenticated_user)
@@ -893,21 +1231,70 @@ async def save_meal_log(
     meal_date: str, body: MealLogUpdate, user: dict = Depends(authenticated_user)
 ) -> dict:
     meal_date = validate_meal_date(meal_date)
+    if len({dish.id for dish in body.dishes}) != len(body.dishes):
+        raise HTTPException(status_code=422, detail="Each meal dish must have a unique ID.")
     dishes = []
     for dish in body.dishes:
         saved = dish.model_dump()
         saved["totalKcal"] = sum(ingredient["calories"] for ingredient in saved["ingredients"])
         dishes.append(saved)
     now = utc_now().isoformat()
-    await mongo_db.meal_logs.update_one(
-        {"userId": user["id"], "date": meal_date},
-        {
-            "$set": {"dishes": dishes, "waterMl": body.waterMl, "updatedAt": now},
-            "$setOnInsert": {"userId": user["id"], "date": meal_date, "createdAt": now},
-        },
-        upsert=True,
-    )
-    return {"date": meal_date, "dishes": dishes, "waterMl": body.waterMl}
+    user_id = user["id"]
+
+    async def reconcile_meal_and_pantry(session) -> list[dict]:
+        existing_log = await mongo_db.meal_logs.find_one(
+            {"userId": user_id, "date": meal_date}, session=session
+        )
+        old_dishes = {
+            dish["id"]: dish for dish in (existing_log or {}).get("dishes", [])
+        }
+        new_dishes = {dish["id"]: dish for dish in dishes}
+        for dish_id, old_dish in old_dishes.items():
+            new_dish = new_dishes.get(dish_id)
+            if new_dish is None or pantry_dish_signature(old_dish) != pantry_dish_signature(new_dish):
+                await restore_pantry_dish(user_id, meal_date, dish_id, session)
+
+        shortages = []
+        for dish_id, new_dish in new_dishes.items():
+            old_dish = old_dishes.get(dish_id)
+            if old_dish is not None and pantry_dish_signature(old_dish) == pantry_dish_signature(new_dish):
+                existing_ledger = await mongo_db.pantry_deductions.find_one(
+                    {"userId": user_id, "date": meal_date, "dishId": dish_id},
+                    session=session,
+                )
+                if existing_ledger:
+                    continue
+            shortages.extend(
+                await deduct_pantry_dish(user_id, meal_date, new_dish, session, now)
+            )
+
+        await mongo_db.meal_logs.update_one(
+            {"userId": user_id, "date": meal_date},
+            {
+                "$set": {"dishes": dishes, "waterMl": body.waterMl, "updatedAt": now},
+                "$setOnInsert": {"userId": user_id, "date": meal_date, "createdAt": now},
+            },
+            upsert=True,
+            session=session,
+        )
+        return shortages
+
+    try:
+        async with mongo_client.start_session() as session:
+            pantry_shortages = await session.with_transaction(reconcile_meal_and_pantry)
+    except OperationFailure as error:
+        if error.code in {20, 303}:
+            raise HTTPException(
+                status_code=503,
+                detail="Pantry-aware meal tracking requires MongoDB transactions. Use MongoDB Atlas or a replica set.",
+            ) from error
+        raise
+    return {
+        "date": meal_date,
+        "dishes": dishes,
+        "waterMl": body.waterMl,
+        "pantryShortages": pantry_shortages,
+    }
 
 
 def fetch_reel(url: str, folder: str) -> tuple[dict, str]:

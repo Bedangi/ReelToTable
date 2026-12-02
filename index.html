@@ -153,39 +153,55 @@
   <!-- ===================================================================== -->
   <!-- 1. MAIN APP NAVBAR                                                     -->
   <!-- ===================================================================== -->
-  <header class="sticky top-0 z-30 transition-colors border-b theme-glass">
+  <header class="relative sticky top-0 z-30 transition-colors border-b theme-glass">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-[4rem] py-2 sm:py-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3">
       <button type="button" onclick="toggleAppSidebar()" aria-label="Toggle navigation menu" aria-controls="app-sidebar" aria-expanded="false" id="app-sidebar-toggle"
-        class="flex items-center justify-center border rounded-lg shrink-0 w-9 h-9 theme-border theme-surface hover:opacity-80">
+        class="flex items-center justify-center border rounded-lg shrink-0 w-9 h-9 theme-border theme-surface hover:opacity-80 md:hidden">
         <i class="fa-solid fa-bars"></i>
       </button>
       <!-- Brand Logo -->
-      <div class="mr-auto flex items-center gap-2.5 cursor-pointer" onclick="navigateAppPage('dashboard')">
+      <div class="mr-auto md:mr-0 flex items-center gap-2.5 cursor-pointer" onclick="navigateAppPage('dashboard')">
         <div class="flex items-center justify-center w-10 h-10 shadow-sm rounded-xl theme-accent-bg">
           <i class="text-lg fa-solid fa-utensils"></i>
         </div>
         <div>
           <div class="flex items-center gap-1.5">
             <span class="text-lg font-bold tracking-tight theme-heading sm:text-xl">ReelToTable</span>
-            <span class="hidden sm:inline text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded theme-accent-soft">PWA</span>
+            <!-- <span class="hidden sm:inline text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded theme-accent-soft">PWA</span> -->
           </div>
-          <p class="text-[11px] theme-text-muted hidden sm:block">Instagram Reels → Structured Cookbook</p>
+          <!-- <p class="text-[11px] theme-text-muted hidden sm:block">Instagram Reels → Structured Cookbook</p> -->
         </div>
       </div>
+
+      <nav aria-label="Main navigation" class="items-center hidden gap-1 md:flex">
+        <button type="button" data-app-page="dashboard" onclick="navigateAppPage('dashboard')"
+          aria-label="Dashboard" title="Dashboard" aria-current="page" class="theme-accent-bg flex items-center gap-2 px-2.5 py-2 text-xs lg:text-sm font-semibold transition app-nav-link rounded-xl whitespace-nowrap">
+          <i class="fa-solid fa-book-open"></i><span class="hidden lg:inline">Dashboard</span>
+        </button>
+        <button type="button" data-app-page="meal-tracker" onclick="navigateAppPage('meal-tracker')"
+          aria-label="Meal Tracker" title="Meal Tracker" aria-current="false" class="theme-surface-alt flex items-center gap-2 px-2.5 py-2 text-xs lg:text-sm font-semibold transition app-nav-link rounded-xl whitespace-nowrap">
+          <i class="fa-solid fa-chart-column"></i><span class="hidden lg:inline">Meal Tracker</span>
+          <!-- <span data-nav-calorie-total class="hidden rounded-full theme-accent-soft px-2 py-0.5 text-[10px]"></span> -->
+        </button>
+        <button type="button" data-app-page="pantry" onclick="navigateAppPage('pantry')"
+          aria-label="Pantry" title="Pantry" aria-current="false" class="theme-surface-alt flex items-center gap-2 px-2.5 py-2 text-xs lg:text-sm font-semibold transition app-nav-link rounded-xl whitespace-nowrap">
+          <i class="fa-solid fa-box-open"></i><span class="hidden lg:inline">Pantry</span>
+        </button>
+      </nav>
 
       <!-- Right Action Buttons -->
       <div class="flex items-center gap-1 ml-auto sm:gap-3">
         <!-- Add to Home Screen Button -->
         <button onclick="openModal('pwa-modal')" title="Install ReelToTable" aria-label="Install app"
-          class="flex items-center gap-2 px-3 py-2 text-xs font-semibold transition border rounded-xl theme-border theme-surface-alt hover:opacity-90 sm:text-sm">
+          class="flex items-center gap-2 px-3 py-2 text-xs font-semibold transition border h-9 rounded-xl theme-border theme-surface-alt hover:opacity-90 sm:text-sm">
           <i class="text-base fa-solid fa-mobile-screen-button" style="color: var(--accent);"></i>
-          <span class="hidden md:inline">Add to Home Screen</span>
-          <span class="hidden sm:inline md:hidden">Install</span>
+          <span class="hidden lg:inline">Add to Home Screen</span>
+          <span class="hidden sm:inline lg:hidden">Install</span>
         </button>
 
         <button type="button" onclick="toggleDayNightTheme()" id="day-night-theme-toggle"
           title="Switch to night mode" aria-label="Switch to night mode"
-          class="flex items-center justify-center w-10 h-10 transition border rounded-xl theme-border theme-surface-alt hover:opacity-80"
+          class="flex items-center justify-center transition border w-9 h-9 rounded-xl theme-border theme-surface-alt hover:opacity-80"
           aria-pressed="false">
           <i id="day-night-theme-icon" class="text-base fa-solid fa-sun" aria-hidden="true"></i>
         </button>
@@ -201,26 +217,29 @@
         <div id="auth-header-controls"></div>
       </div>
     </div>
+    <aside id="app-sidebar" class="absolute inset-x-0 z-30 hidden border-b shadow-lg top-full md:hidden theme-glass">
+      <nav aria-label="Mobile navigation" class="flex flex-col gap-2 p-3 mx-auto max-w-7xl sm:px-6">
+        <button type="button" data-app-page="dashboard" onclick="navigateAppPage('dashboard')"
+          aria-current="page" class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition theme-accent-bg app-nav-link rounded-xl">
+          <i class="w-5 text-center fa-solid fa-book-open"></i><span>Dashboard</span>
+        </button>
+        <button type="button" data-app-page="meal-tracker" onclick="navigateAppPage('meal-tracker')"
+          aria-current="false" class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition theme-surface-alt app-nav-link rounded-xl">
+          <i class="w-5 text-center fa-solid fa-chart-column"></i><span>Meal Tracker</span>
+          <!-- <span data-nav-calorie-total class="hidden ml-auto rounded-full theme-accent-soft px-2 py-0.5 text-[10px]"></span> -->
+        </button>
+        <button type="button" data-app-page="pantry" onclick="navigateAppPage('pantry')"
+          aria-current="false" class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition theme-surface-alt app-nav-link rounded-xl">
+          <i class="w-5 text-center fa-solid fa-box-open"></i><span>Pantry</span>
+        </button>
+      </nav>
+    </aside>
   </header>
 
   <!-- ===================================================================== -->
   <!-- 3. MAIN CONTENT AREA                                                  -->
   <!-- ===================================================================== -->
   <div class="flex-1 w-full mx-auto max-w-7xl md:flex md:items-start">
-    <aside id="app-sidebar" class="hidden w-full md:mt-8 md:mr-3 md:w-48 md:shrink-0 md:self-start theme-surface">
-      <nav aria-label="Main navigation" class="flex flex-col gap-2 p-3">
-        <button type="button" data-app-page="dashboard" onclick="navigateAppPage('dashboard')"
-          class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition app-nav-link rounded-xl">
-          <i class="w-5 text-center fa-solid fa-book-open"></i><span>Dashboard</span>
-        </button>
-        <button type="button" data-app-page="meal-tracker" onclick="navigateAppPage('meal-tracker')"
-          class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition app-nav-link rounded-xl">
-          <i class="w-5 text-center fa-solid fa-chart-column"></i><span>Meal Tracker</span>
-          <span id="nav-calorie-total" class="hidden ml-auto rounded-full theme-accent-soft px-2 py-0.5 text-[10px]"></span>
-        </button>
-      </nav>
-    </aside>
-
     <main id="app-main" class="flex-1 w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8">
       <div id="dashboard-page" class="space-y-8">
         <!-- HERO & INSTAGRAM REEL URL EXTRACTOR -->
@@ -246,7 +265,7 @@
             <input
               type="text"
               id="reel-url-input"
-              placeholder="Paste Instagram Reel URL (e.g., instagram.com/reel/C9xChefTadka...)"
+              placeholder="Paste Instagram Reel URL"
               class="w-full pl-10 pr-24 py-3.5 rounded-xl border theme-border theme-surface-alt text-sm focus:outline-none focus:ring-2 transition"
               style="--tw-ring-color: var(--accent);"
             />
@@ -335,14 +354,12 @@
             <option value="Vegetarian">Vegetarian</option>
             <option value="Non-vegetarian">Non-vegetarian</option>
           </select>
-          <select id="category-filter" onchange="renderRecipes()"
-            aria-label="Filter by cuisine or recipe category"
+          <select id="recipe-tag-filter" onchange="renderRecipes()"
+            aria-label="Filter by recipe tag"
             class="w-full sm:w-auto px-3.5 py-2.5 rounded-xl border theme-border theme-surface text-sm font-medium focus:outline-none cursor-pointer">
-            <option value="ALL">All cuisines & tags</option>
-            <option value="Indian">Indian & Desi</option>
-            <option value="Quick Meals">Under 20 Mins</option>
-            <option value="High Protein">High Protein</option>
-            <option value="Dessert">Desserts & Baking</option>
+            <option value="ALL">All recipes</option>
+            <option value="HIGH_PROTEIN">High protein (&gt;20 g)</option>
+            <option value="AIR_FRYER">Air fryer</option>
           </select>
         </div>
       </div>
@@ -389,19 +406,29 @@
         <div id="favorites-grid" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"></div>
         <p id="favorites-empty-state" class="hidden p-5 text-sm text-center border theme-surface theme-text-muted">No favorites yet. Tap the heart on a recipe to add it here.</p>
         <button id="favorites-see-more" type="button" onclick="toggleSeeMoreRecipes('favorites')"
-          class="hidden mx-auto px-4 py-2 text-sm font-semibold border theme-border theme-surface-alt rounded-xl"></button>
+          class="hidden px-4 py-2 mx-auto text-sm font-semibold border theme-border theme-surface-alt rounded-xl"></button>
       </div>
     </section>
 
     <section class="space-y-3">
-      <button id="all-recipes-section-toggle" type="button" onclick="toggleDashboardRecipeSection('all')"
-        aria-expanded="false" aria-controls="all-recipes-section-content"
-        class="flex items-center w-full gap-3 p-4 text-left border theme-surface">
-        <i class="fa-solid fa-book-open" style="color:var(--accent)"></i>
-        <span class="flex-1 text-lg font-bold theme-heading">All Recipes</span>
-        <span id="all-recipes-count" class="px-2.5 py-0.5 text-xs font-bold rounded-full theme-accent-soft">0</span>
-        <i id="all-recipes-section-chevron" class="fa-solid fa-chevron-down theme-text-muted"></i>
-      </button>
+      <div class="flex items-center gap-2 p-2 border theme-surface theme-border">
+        <button id="all-recipes-section-toggle" type="button" onclick="toggleDashboardRecipeSection('all')"
+          aria-expanded="false" aria-controls="all-recipes-section-content"
+          class="flex items-center flex-1 min-w-0 gap-3 p-2 text-left">
+          <i class="fa-solid fa-book-open" style="color:var(--accent)"></i>
+          <span class="text-lg font-bold truncate theme-heading">All Recipes</span>
+        </button>
+        <button type="button" onclick="openOwnRecipeModal()"
+          class="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 text-xs font-bold transition theme-accent-bg rounded-xl whitespace-nowrap hover:opacity-90 sm:gap-2 sm:px-3 sm:text-sm">
+          <i class="fa-solid fa-plus"></i><span class="hidden sm:inline">Add Your Own Recipe</span><span class="sm:hidden">Add recipe</span>
+        </button>
+        <span id="all-recipes-count" class="px-2.5 py-0.5 text-xs font-bold rounded-full theme-accent-soft shrink-0">0</span>
+        <button id="all-recipes-section-chevron-toggle" type="button" onclick="toggleDashboardRecipeSection('all')"
+          aria-label="Toggle all recipes" aria-expanded="false" aria-controls="all-recipes-section-content"
+          class="flex items-center justify-center w-8 h-8 rounded-lg shrink-0 theme-text-muted hover:opacity-80">
+          <i id="all-recipes-section-chevron" class="fa-solid fa-chevron-down"></i>
+        </button>
+      </div>
       <div id="all-recipes-section-content" class="hidden space-y-4">
         <div id="recipes-grid" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"></div>
         <div id="empty-state" class="hidden p-12 space-y-3 text-center border theme-surface">
@@ -413,7 +440,7 @@
           <button onclick="clearFridgeFilters()" class="px-4 py-2 text-sm font-semibold theme-accent-bg rounded-xl">Reset All Filters</button>
         </div>
         <button id="all-recipes-see-more" type="button" onclick="toggleSeeMoreRecipes('all')"
-          class="hidden mx-auto px-4 py-2 text-sm font-semibold border theme-border theme-surface-alt rounded-xl"></button>
+          class="hidden px-4 py-2 mx-auto text-sm font-semibold border theme-border theme-surface-alt rounded-xl"></button>
       </div>
     </section>
 
@@ -545,10 +572,43 @@
         <section class="space-y-4">
           <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div><h2 class="text-2xl font-bold theme-heading sm:text-3xl">Today's Meal Log</h2></div>
-            <button type="button" onclick="openMealDishModal()" class="px-4 py-3 text-sm font-bold theme-accent-bg rounded-xl whitespace-nowrap"><i class="mr-1 fa-solid fa-plus"></i>Quick Add Dish</button>
+            <!-- <button type="button" onclick="openMealDishModal()" class="px-4 py-3 text-sm font-bold theme-accent-bg rounded-xl whitespace-nowrap"><i class="mr-1 fa-solid fa-plus"></i>Quick Add Dish</button> -->
           </div>
           <div id="meal-log-groups" class="space-y-4"></div>
           <p id="meal-log-save-status" role="status" class="text-xs text-right min-h-5 theme-text-muted"></p>
+        </section>
+      </section>
+
+      <section id="pantry-page" class="hidden space-y-6">
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight theme-heading sm:text-4xl">Pantry</h1>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 p-2 border theme-surface theme-border rounded-2xl">
+          <div role="tablist" aria-label="Pantry lists" class="flex items-center gap-2">
+            <button id="pantry-today-tab" type="button" role="tab" aria-selected="true" aria-controls="pantry-today-panel"
+              onclick="setPantryTab('today')" class="px-4 py-2 text-sm font-semibold transition rounded-full theme-accent-bg">
+              Today's List <span id="pantry-today-count" class="ml-1"></span>
+            </button>
+            <button id="pantry-available-tab" type="button" role="tab" aria-selected="false" aria-controls="pantry-available-panel"
+              onclick="setPantryTab('available')" class="px-4 py-2 text-sm font-semibold transition rounded-full theme-surface-alt">
+              Pantry <span id="pantry-available-count" class="ml-1"></span>
+            </button>
+          </div>
+          <button type="button" onclick="openPantryStockModal()"
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 ml-auto text-sm font-bold transition theme-accent-bg rounded-xl whitespace-nowrap hover:opacity-90">
+            <i class="fa-solid fa-plus"></i><span>Add Stock</span>
+          </button>
+        </div>
+
+        <p id="pantry-current-date" class="text-xs theme-text-muted"></p>
+        <section id="pantry-today-panel" role="tabpanel" aria-labelledby="pantry-today-tab" class="space-y-3">
+          <div id="pantry-today-list" class="space-y-3"></div>
+          <p id="pantry-today-empty" class="hidden p-8 text-sm text-center border theme-surface theme-text-muted">Nothing added to today's list yet. Use Add Stock to log a grocery purchase.</p>
+        </section>
+        <section id="pantry-available-panel" role="tabpanel" aria-labelledby="pantry-available-tab" class="hidden space-y-3">
+          <div id="pantry-available-list" class="space-y-3"></div>
+          <p id="pantry-available-empty" class="hidden p-8 text-sm text-center border theme-surface theme-text-muted">Your pantry is empty. Add stock to start tracking ingredients.</p>
         </section>
       </section>
     </main>
@@ -571,11 +631,13 @@
             <input id="meal-dish-name" maxlength="200" required placeholder="e.g., Paneer bhurji with rotis" class="w-full px-4 py-3 mt-2 text-sm normal-case border rounded-xl theme-border theme-surface-alt">
           </label>
         </div>
-        <label class="block p-3 text-xs font-semibold border rounded-xl theme-surface-alt theme-border theme-text-secondary">
-          Use a saved cookbook recipe (optional)
-          <select id="meal-saved-recipe" onchange="loadSavedRecipeInMealForm()" class="w-full px-3 py-2 mt-2 text-sm border rounded-lg theme-border theme-surface">
-            <option value="">Enter a new dish</option>
-          </select>
+        <label class="relative block p-3 text-xs font-semibold border rounded-xl theme-surface-alt theme-border theme-text-secondary">
+          Search saved cookbook recipes (optional)
+          <input id="meal-saved-recipe-search" type="search" autocomplete="off" oninput="filterSavedMealRecipes()"
+            role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="meal-saved-recipe-results" aria-expanded="false"
+            placeholder="Type a recipe name..." class="w-full px-3 py-2 mt-2 text-sm border rounded-lg theme-border theme-surface">
+          <input id="meal-saved-recipe" type="hidden">
+          <div id="meal-saved-recipe-results" role="listbox" class="absolute left-0 right-0 z-10 hidden p-1 overflow-y-auto border shadow-xl top-full max-h-48 rounded-xl theme-border theme-surface"></div>
         </label>
         <div>
           <div class="flex items-center justify-between mb-2"><h3 class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Ingredients & quantities used</h3><span id="meal-ingredient-count" class="text-xs theme-text-muted">1 ingredient</span></div>
@@ -591,6 +653,121 @@
           </div>
         </div>
         
+      </form>
+    </div>
+  </div>
+
+  <div id="own-recipe-modal" class="fixed inset-0 z-[55] hidden overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="max-w-3xl mx-auto my-4 overflow-hidden border theme-surface animate-slide-up">
+      <form id="own-recipe-form" onsubmit="saveOwnRecipe(event)" class="p-5 space-y-5 sm:p-8">
+        <div class="flex items-start gap-4">
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold tracking-wider uppercase" style="color:var(--accent)">Your cookbook</p>
+            <h2 id="own-recipe-modal-title" class="mt-1 text-2xl font-bold theme-heading">Add Your Own Recipe</h2>
+          </div>
+          <button type="button" onclick="closeOwnRecipeModal()" aria-label="Close dialog"
+            class="flex items-center justify-center border rounded-lg w-9 h-9 shrink-0 theme-surface-alt theme-border">×</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 pt-5 border-t sm:grid-cols-2 theme-border">
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary sm:col-span-2">Recipe name
+            <input id="own-recipe-title" type="text" maxlength="200" required class="w-full px-3 py-2 mt-2 text-sm normal-case border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Creator
+            <input id="own-recipe-creator" type="text" maxlength="120" required value="My Kitchen" class="w-full px-3 py-2 mt-2 text-sm normal-case border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Instagram Reel URL <span class="font-normal normal-case">(optional)</span>
+            <input id="own-recipe-reel-url" type="url" maxlength="500" placeholder="https://www.instagram.com/reel/..." class="w-full px-3 py-2 mt-2 text-sm font-normal normal-case border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Category
+            <select id="own-recipe-category" class="w-full px-3 py-2 mt-2 text-sm normal-case border rounded-lg theme-border theme-surface">
+              <option>Other</option><option>Indian</option><option>Quick Meals</option><option>High Protein</option><option>Dessert</option>
+            </select>
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Meal type
+            <select id="own-recipe-meal-type" class="w-full px-3 py-2 mt-2 text-sm normal-case border rounded-lg theme-border theme-surface">
+              <option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Dessert</option><option>Other</option>
+            </select>
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Diet type
+            <select id="own-recipe-diet-type" class="w-full px-3 py-2 mt-2 text-sm normal-case border rounded-lg theme-border theme-surface">
+              <option>Vegetarian</option><option>Non-vegetarian</option>
+            </select>
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Prep time
+            <input id="own-recipe-prep-time" type="text" maxlength="80" required value="Not specified" placeholder="e.g. 25 min" class="w-full px-3 py-2 mt-2 text-sm font-normal normal-case border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Servings
+            <input id="own-recipe-servings" type="number" min="0.1" max="1000" step="any" required value="2" class="w-full px-3 py-2 mt-2 text-sm normal-case border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Calories <span class="font-normal normal-case">(optional)</span>
+            <input id="own-recipe-calories" type="text" maxlength="60" value="Not specified" placeholder="e.g. 350 kcal per serving" class="w-full px-3 py-2 mt-2 text-sm font-normal normal-case border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary sm:col-span-2">Summary <span class="font-normal normal-case">(optional)</span>
+            <textarea id="own-recipe-summary" maxlength="1000" rows="2" placeholder="A short description of the dish" class="w-full px-3 py-2 mt-2 text-sm font-normal normal-case border rounded-lg theme-border theme-surface"></textarea>
+          </label>
+        </div>
+
+        <section class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="font-bold theme-heading">Ingredients & quantities</h3>
+            <button type="button" onclick="addOwnRecipeIngredient()" class="px-3 py-2 text-xs font-bold border rounded-lg theme-border theme-surface-alt">+ Ingredient</button>
+          </div>
+          <div id="own-recipe-ingredients" class="space-y-2"></div>
+        </section>
+
+        <section class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="font-bold theme-heading">Cooking steps</h3>
+            <button type="button" onclick="addOwnRecipeStep()" class="px-3 py-2 text-xs font-bold border rounded-lg theme-border theme-surface-alt">+ Step</button>
+          </div>
+          <div id="own-recipe-steps" class="space-y-2"></div>
+        </section>
+
+        <p id="own-recipe-error" role="alert" class="hidden text-sm text-red-600"></p>
+        <div class="flex flex-col-reverse justify-end gap-2 pt-4 border-t sm:flex-row theme-border">
+          <button type="button" onclick="closeOwnRecipeModal()" class="px-4 py-2.5 text-sm font-semibold border rounded-xl theme-border theme-surface-alt">Cancel</button>
+          <button id="own-recipe-save-btn" type="submit" class="px-5 py-2.5 text-sm font-bold theme-accent-bg rounded-xl">Save Recipe</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="pantry-stock-modal" class="fixed inset-0 z-[55] hidden overflow-y-auto bg-black/60 backdrop-blur-sm p-3 sm:p-6">
+    <div class="max-w-xl mx-auto my-6 overflow-hidden border theme-surface animate-slide-up">
+      <form id="pantry-stock-form" onsubmit="addPantryStock(event)" class="p-5 space-y-5 sm:p-7">
+        <div class="flex items-start gap-4">
+          <div class="flex-1 min-w-0">
+            <p class="text-xs font-bold tracking-wider uppercase" style="color:var(--accent)">Pantry</p>
+            <h2 class="mt-1 text-2xl font-bold theme-heading">Add Stock</h2>
+            <p class="mt-1 text-sm theme-text-secondary">This purchase will be recorded for <span id="pantry-stock-date" class="font-semibold"></span>.</p>
+          </div>
+          <button type="button" onclick="closePantryStockModal()" aria-label="Close dialog"
+            class="flex items-center justify-center border rounded-lg w-9 h-9 shrink-0 theme-surface-alt theme-border">×</button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary sm:col-span-2">Item name
+            <input id="pantry-stock-name" type="text" maxlength="200" required placeholder="e.g., Paneer" class="w-full px-3 py-2.5 mt-2 text-sm normal-case border rounded-xl theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Quantity bought
+            <input id="pantry-stock-quantity" type="number" min="0.001" max="1000000" step="any" required placeholder="e.g., 500" class="w-full px-3 py-2.5 mt-2 text-sm normal-case border rounded-xl theme-border theme-surface">
+          </label>
+          <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Unit
+            <input id="pantry-stock-unit" type="text" maxlength="40" list="pantry-unit-options" required value="g" placeholder="g, kg, ml, L, pcs..." class="w-full px-3 py-2.5 mt-2 text-sm normal-case border rounded-xl theme-border theme-surface">
+            <datalist id="pantry-unit-options">
+              <option value="g"></option><option value="kg"></option><option value="ml"></option><option value="L"></option>
+              <option value="pcs"></option><option value="piece"></option><option value="cup"></option><option value="tbsp"></option><option value="tsp"></option>
+            </datalist>
+          </label>
+        </div>
+
+        <!-- <p class="text-xs theme-text-muted">kg is saved as g, and L is saved as ml. Meal Tracker uses available stock from the oldest purchase first.</p> -->
+        <p id="pantry-stock-error" role="alert" class="hidden text-sm text-red-600"></p>
+        <div class="flex flex-col-reverse justify-end gap-2 pt-4 border-t sm:flex-row theme-border">
+          <button type="button" onclick="closePantryStockModal()" class="px-4 py-2.5 text-sm font-semibold border rounded-xl theme-border theme-surface-alt">Cancel</button>
+          <button id="pantry-stock-save-btn" type="submit" class="px-5 py-2.5 text-sm font-bold theme-accent-bg rounded-xl">Add Stock</button>
+        </div>
       </form>
     </div>
   </div>
@@ -876,6 +1053,9 @@
     let timerInterval = null;
     let timerRunning = false;
     let activeAppPage = "dashboard";
+    let pantryActiveTab = "today";
+    let pantryTodayItems = [];
+    let pantryAvailableItems = [];
     let mealTrackerProfile = null;
     let mealCalorieGoal = null;
     let mealLogDishes = [];
@@ -1216,15 +1396,16 @@
     }
 
     function navigateAppPage(page) {
-      if (page === "meal-tracker" && !currentUser) {
-        showToast("Sign in to save your meal tracker to your account.");
+      if (["meal-tracker", "pantry"].includes(page) && !currentUser) {
+        showToast(`Sign in to open your ${page === "pantry" ? "pantry" : "meal tracker"}.`);
         openModal("auth-modal");
         return;
       }
-      if (!["dashboard", "meal-tracker"].includes(page)) return;
+      if (!["dashboard", "meal-tracker", "pantry"].includes(page)) return;
       activeAppPage = page;
       document.getElementById("dashboard-page").classList.toggle("hidden", page !== "dashboard");
       document.getElementById("meal-tracker-page").classList.toggle("hidden", page !== "meal-tracker");
+      document.getElementById("pantry-page").classList.toggle("hidden", page !== "pantry");
       document.querySelectorAll(".app-nav-link").forEach(button => {
         const active = button.dataset.appPage === page;
         button.classList.toggle("theme-accent-bg", active);
@@ -1233,6 +1414,9 @@
       });
       if (page === "meal-tracker") {
         loadMealTrackerData().catch(error => showToast(error.message));
+      }
+      if (page === "pantry") {
+        loadPantryData().catch(error => showToast(error.message));
       }
       if (window.matchMedia("(max-width: 767px)").matches) {
         document.getElementById("app-sidebar").classList.add("hidden");
@@ -1400,7 +1584,7 @@
               <span class="text-xs font-semibold">${escapeHtml(currentUser.name)}</span>
             </div>
             <button onclick="handleLogout()" title="Log Out"
-              class="px-3 py-2 rounded-xl border theme-border hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+              class="h-9 px-3 py-2 rounded-xl border theme-border hover:bg-red-500/10 hover:text-red-500 hover:border-red-500/30 text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
               <i class="fa-solid fa-right-from-bracket"></i>
               <span class="hidden sm:inline">Logout</span>
             </button>
@@ -1409,7 +1593,7 @@
       } else {
         container.innerHTML = `
           <button onclick="openModal('auth-modal')"
-            class="theme-accent-bg px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 sm:gap-2 transition">
+            class="h-9 theme-accent-bg px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shadow-sm flex items-center gap-1.5 sm:gap-2 transition">
             <i class="fa-solid fa-right-to-bracket"></i>
             <span>Login</span>
           </button>
@@ -1461,6 +1645,11 @@
       showToast(`Signed in as ${currentUser.name}`);
       try {
         await loadMealTrackerData();
+      } catch (error) {
+        showToast(error.message);
+      }
+      try {
+        await loadPantryData();
       } catch (error) {
         showToast(error.message);
       }
@@ -1517,10 +1706,14 @@
       mealCalorieGoal = null;
       mealLogDishes = [];
       mealWaterMl = 0;
+      pantryTodayItems = [];
+      pantryAvailableItems = [];
       mealGroupOpenState = {};
       navigateAppPage("dashboard");
       renderCalorieProfile();
       renderMealLog();
+      renderPantry();
+      renderFridgeChips();
       renderAuthHeader();
       renderRecipes();
       showToast("Logged out. Sign in again to sync your cookbook.");
@@ -1547,6 +1740,168 @@
       updateMealTrackerDate();
       renderCalorieProfile();
       renderMealLog();
+    }
+
+    function formatPantryQuantity(quantity, unit) {
+      return `${Number(quantity).toLocaleString(undefined, { maximumFractionDigits: 3 })} ${unit}`;
+    }
+
+    function renderPantry() {
+      const today = formatLocalDate();
+      document.getElementById("pantry-current-date").textContent =
+        new Date(`${today}T00:00:00`).toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+      document.getElementById("pantry-stock-date").textContent =
+        new Date(`${today}T00:00:00`).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+      document.getElementById("pantry-today-count").textContent = `(${pantryTodayItems.length})`;
+      document.getElementById("pantry-available-count").textContent = `(${pantryAvailableItems.length})`;
+
+      document.getElementById("pantry-today-list").innerHTML = pantryTodayItems.map(item => `
+        <article class="flex flex-col justify-between gap-3 p-4 border sm:flex-row sm:items-center theme-surface theme-border rounded-xl">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-bold theme-heading">${escapeHtml(item.name)}</h2>
+              ${item.category ? `<span class="px-2 py-0.5 text-[10px] font-semibold rounded-full theme-accent-soft">${escapeHtml(item.category)}</span>` : ""}
+            </div>
+            <p class="mt-1 text-xs theme-text-muted">Bought today: ${formatPantryQuantity(item.quantity, item.unit)}</p>
+            ${item.shelfLifeDays !== null && item.shelfLifeDays !== undefined
+              ? `<p class="mt-1 text-xs theme-text-secondary">Shelf life ${Number(item.shelfLifeDays)} day${Number(item.shelfLifeDays) === 1 ? "" : "s"} · Expires ${escapeHtml(item.expiresOn || "not set")}</p>`
+              : ""}
+          </div>
+          <div class="flex items-center justify-between gap-4 shrink-0 sm:justify-end">
+            <div class="text-left sm:text-right">
+              <p class="text-sm font-bold theme-heading">${formatPantryQuantity(item.remainingQuantity, item.unit)} left</p>
+              <p class="text-[11px] theme-text-muted">of ${formatPantryQuantity(item.quantity, item.unit)}</p>
+            </div>
+            <button type="button" onclick="deletePantryStock('${escapeHtml(item.id)}')"
+              aria-label="Delete ${escapeHtml(item.name)} from today's list" title="Delete today's stock"
+              class="flex items-center justify-center text-red-600 transition border rounded-lg w-9 h-9 theme-border hover:bg-red-500/10 focus:outline-none focus:ring-2 focus:ring-red-500">
+              <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+            </button>
+          </div>
+        </article>
+      `).join("");
+      document.getElementById("pantry-today-empty").classList.toggle("hidden", pantryTodayItems.length > 0);
+
+      document.getElementById("pantry-available-list").innerHTML = pantryAvailableItems.map(item => `
+        <article class="flex flex-col justify-between gap-3 p-4 border sm:flex-row sm:items-center theme-surface theme-border rounded-xl">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 class="font-bold theme-heading">${escapeHtml(item.name)}</h2>
+              
+            </div>
+            
+          </div>
+          <p class="text-lg font-bold shrink-0 theme-heading">${formatPantryQuantity(item.quantity, item.unit)}</p>
+        </article>
+      `).join("");
+      document.getElementById("pantry-available-empty").classList.toggle("hidden", pantryAvailableItems.length > 0);
+    }
+
+    function setPantryTab(tab) {
+      pantryActiveTab = tab === "available" ? "available" : "today";
+      const showToday = pantryActiveTab === "today";
+      document.getElementById("pantry-today-panel").classList.toggle("hidden", !showToday);
+      document.getElementById("pantry-available-panel").classList.toggle("hidden", showToday);
+      document.getElementById("pantry-today-tab").setAttribute("aria-selected", String(showToday));
+      document.getElementById("pantry-available-tab").setAttribute("aria-selected", String(!showToday));
+      document.getElementById("pantry-today-tab").classList.toggle("theme-accent-bg", showToday);
+      document.getElementById("pantry-today-tab").classList.toggle("theme-surface-alt", !showToday);
+      document.getElementById("pantry-available-tab").classList.toggle("theme-accent-bg", !showToday);
+      document.getElementById("pantry-available-tab").classList.toggle("theme-surface-alt", showToday);
+    }
+
+    async function loadPantryData() {
+      if (!currentUser) {
+        pantryTodayItems = [];
+        pantryAvailableItems = [];
+      } else {
+        const result = await apiRequest(`/api/pantry?date=${encodeURIComponent(formatLocalDate())}`);
+        pantryTodayItems = result.todayItems || [];
+        pantryAvailableItems = result.pantryItems || [];
+      }
+      const optionKeys = new Set(getFridgeIngredientOptions().map(ingredientFilterKey));
+      selectedFridgeIngredients = new Set(
+        Array.from(selectedFridgeIngredients).filter(key => optionKeys.has(key))
+      );
+      renderPantry();
+      renderFridgeChips();
+      renderRecipes();
+    }
+
+    function openPantryStockModal() {
+      if (!currentUser) {
+        showToast("Sign in to add items to your pantry.");
+        openModal("auth-modal");
+        return;
+      }
+      const form = document.getElementById("pantry-stock-form");
+      form.reset();
+      document.getElementById("pantry-stock-error").textContent = "";
+      document.getElementById("pantry-stock-error").classList.add("hidden");
+      document.getElementById("pantry-stock-modal").classList.remove("hidden");
+      document.getElementById("pantry-stock-name").focus();
+    }
+
+    function closePantryStockModal() {
+      document.getElementById("pantry-stock-modal").classList.add("hidden");
+    }
+
+    async function addPantryStock(event) {
+      event.preventDefault();
+      const errorBox = document.getElementById("pantry-stock-error");
+      const button = document.getElementById("pantry-stock-save-btn");
+      const payload = {
+        name: document.getElementById("pantry-stock-name").value.trim(),
+        quantity: Number(document.getElementById("pantry-stock-quantity").value),
+        unit: document.getElementById("pantry-stock-unit").value.trim(),
+        purchaseDate: formatLocalDate()
+      };
+      if (!payload.name || !payload.unit || !Number.isFinite(payload.quantity) || payload.quantity <= 0) {
+        errorBox.textContent = "Enter an item, a positive quantity, and a unit.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+      button.disabled = true;
+      button.textContent = "Adding...";
+      errorBox.classList.add("hidden");
+      try {
+        await apiRequest("/api/pantry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        closePantryStockModal();
+        document.getElementById("pantry-stock-form").reset();
+        showToast("Stock added to your pantry.");
+        try {
+          await loadPantryData();
+        } catch (error) {
+          showToast(`Stock saved, but the pantry view could not refresh: ${error.message}`);
+        }
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove("hidden");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Add Stock";
+      }
+    }
+
+    async function deletePantryStock(itemId) {
+      const item = pantryTodayItems.find(entry => entry.id === itemId);
+      if (!item || !window.confirm(`Delete ${item.name} from today's grocery list?`)) return;
+      try {
+        await apiRequest(`/api/pantry/${encodeURIComponent(itemId)}`, { method: "DELETE" });
+      } catch (error) {
+        showToast(`Could not delete ${item.name}: ${error.message}`);
+        return;
+      }
+      showToast(`${item.name} removed from today's list.`);
+      try {
+        await loadPantryData();
+      } catch (error) {
+        showToast(`${item.name} was deleted, but the pantry view could not refresh: ${error.message}`);
+      }
     }
 
     function sumMealNutrition(dishes) {
@@ -1614,9 +1969,10 @@
       document.getElementById("remaining-today-value").classList.toggle("text-emerald-600", remaining === null || remaining >= 0);
       document.getElementById("calorie-progress-ring").style.strokeDashoffset =
         String(circumference * (1 - progress));
-      const navTotal = document.getElementById("nav-calorie-total");
-      navTotal.textContent = `${Math.round(total).toLocaleString()} kcal`;
-      navTotal.classList.toggle("hidden", !currentUser);
+      document.querySelectorAll("[data-nav-calorie-total]").forEach(navTotal => {
+        navTotal.textContent = `${Math.round(total).toLocaleString()} kcal`;
+        navTotal.classList.toggle("hidden", !currentUser);
+      });
     }
 
     async function addWaterCup() {
@@ -1676,7 +2032,7 @@
             <div class="flex items-center gap-2 p-3 sm:gap-3 sm:p-4">
               <button type="button" data-toggle-meal-group="${mealType}" aria-expanded="${isOpen}" aria-controls="meal-group-${groupId}"
                 class="flex items-center flex-1 min-w-0 gap-3 text-left">
-                <span class="flex items-center justify-center text-lg w-10 h-10 shrink-0 rounded-xl theme-accent-soft"><i class="fa-solid ${icon}"></i></span>
+                <span class="flex items-center justify-center w-10 h-10 text-lg shrink-0 rounded-xl theme-accent-soft"><i class="fa-solid ${icon}"></i></span>
                 <span class="flex-1 min-w-0"><span class="block text-lg font-bold theme-heading sm:text-xl">${mealType}</span><span class="block text-xs theme-text-muted">${subtitle}</span></span>
                 <span class="text-right shrink-0"><strong class="text-sm theme-heading">${Math.round(mealTotal).toLocaleString()} kcal</strong><span class="block text-[11px] theme-text-muted">${dishes.length} dish${dishes.length === 1 ? "" : "es"}</span></span>
                 <i class="ml-1 fa-solid ${isOpen ? "fa-chevron-up" : "fa-chevron-down"} theme-text-muted"></i>
@@ -1798,10 +2154,44 @@
       invalidateMealDishEstimate();
     }
 
-    function loadSavedRecipeInMealForm() {
-      const recipe = recipes.find(item => item.id === document.getElementById("meal-saved-recipe").value);
+    function filterSavedMealRecipes() {
+      const input = document.getElementById("meal-saved-recipe-search");
+      const selectedRecipe = document.getElementById("meal-saved-recipe");
+      const results = document.getElementById("meal-saved-recipe-results");
+      const query = input.value.trim().toLowerCase();
+      selectedRecipe.value = "";
+      if (!query) {
+        results.innerHTML = "";
+        results.classList.add("hidden");
+        input.setAttribute("aria-expanded", "false");
+        return;
+      }
+
+      const matches = recipes.filter(recipe => recipe.title.toLowerCase().includes(query)).slice(0, 20);
+      results.innerHTML = matches.length
+        ? matches.map(recipe => `
+          <button type="button" role="option" aria-selected="false" data-meal-saved-recipe-option="${escapeHtml(recipe.id)}"
+            class="block w-full px-3 py-2 text-sm text-left rounded-lg hover:opacity-80 theme-text-secondary">
+            <span class="block font-semibold theme-heading">${escapeHtml(recipe.title)}</span>
+            <span class="block text-xs theme-text-muted">${escapeHtml(recipe.creator || "Saved recipe")}</span>
+          </button>
+        `).join("")
+        : '<p class="px-3 py-2 text-sm theme-text-muted">No saved recipes match that name.</p>';
+      results.classList.remove("hidden");
+      input.setAttribute("aria-expanded", "true");
+      results.querySelectorAll("[data-meal-saved-recipe-option]").forEach(button => {
+        button.addEventListener("click", () => loadSavedRecipeInMealForm(button.dataset.mealSavedRecipeOption));
+      });
+    }
+
+    function loadSavedRecipeInMealForm(recipeId) {
+      const recipe = recipes.find(item => item.id === recipeId);
       if (!recipe) return;
+      document.getElementById("meal-saved-recipe").value = recipe.id;
       document.getElementById("meal-dish-name").value = recipe.title;
+      document.getElementById("meal-saved-recipe-search").value = recipe.title;
+      document.getElementById("meal-saved-recipe-search").setAttribute("aria-expanded", "false");
+      document.getElementById("meal-saved-recipe-results").classList.add("hidden");
       const recipeMeal = recipeMealType(recipe);
       const mealType = ["Breakfast", "Lunch", "Dinner"].includes(recipeMeal) ? recipeMeal : "Snacks";
       document.getElementById("meal-dish-type").value = mealType;
@@ -1829,9 +2219,10 @@
       document.getElementById("meal-dish-name").value = dish ? dish.name : "";
       document.getElementById("meal-dish-type").value = dish ? dish.mealType : (mealType || "Breakfast");
       document.getElementById("meal-dish-meal-badge").textContent = document.getElementById("meal-dish-type").value;
-      const savedRecipeSelect = document.getElementById("meal-saved-recipe");
-      savedRecipeSelect.innerHTML = '<option value="">Enter a new dish</option>' +
-        recipes.map(recipe => `<option value="${escapeHtml(recipe.id)}">${escapeHtml(recipe.title)}</option>`).join("");
+      document.getElementById("meal-saved-recipe-search").value = "";
+      document.getElementById("meal-saved-recipe-search").setAttribute("aria-expanded", "false");
+      document.getElementById("meal-saved-recipe-results").innerHTML = "";
+      document.getElementById("meal-saved-recipe-results").classList.add("hidden");
       const ingredientsContainer = document.getElementById("meal-ingredient-rows");
       ingredientsContainer.innerHTML = "";
       mealIngredientRowCounter = 0;
@@ -1968,7 +2359,17 @@
         renderMealLog();
         closeMealDishModal();
         status.textContent = "Saved to your account.";
-        showToast("Meal log saved.");
+        if (result.pantryShortages?.length) {
+          const names = result.pantryShortages.map(item => item.name).join(", ");
+          showToast(`Meal saved; pantry stock was insufficient for ${names}.`);
+        } else {
+          showToast("Meal log saved.");
+        }
+        try {
+          await loadPantryData();
+        } catch (error) {
+          showToast(`Meal saved, but pantry display could not refresh: ${error.message}`);
+        }
       } catch (error) {
         mealLogDishes = previousDishes;
         mealWaterMl = previousWaterMl;
@@ -1984,7 +2385,7 @@
     function getFridgeIngredientOptions() {
       const options = [];
       const seen = new Set();
-      [...COMMON_FRIDGE_ITEMS, ...customFridgeIngredients].forEach(item => {
+      [...COMMON_FRIDGE_ITEMS, ...customFridgeIngredients, ...pantryAvailableItems.map(item => item.name)].forEach(item => {
         const key = ingredientFilterKey(item);
         if (key && !seen.has(key)) {
           seen.add(key);
@@ -2036,7 +2437,7 @@
     function updateClearFiltersButton() {
       const filtersActive = selectedFridgeIngredients.size > 0 ||
         document.getElementById("search-input").value.trim() ||
-        document.getElementById("category-filter").value !== "ALL" ||
+        document.getElementById("recipe-tag-filter").value !== "ALL" ||
         document.getElementById("meal-filter").value !== "ALL" ||
         document.getElementById("diet-filter").value !== "ALL";
       document.getElementById("clear-fridge-btn").classList.toggle("hidden", !filtersActive);
@@ -2078,7 +2479,7 @@
     function clearFridgeFilters() {
       selectedFridgeIngredients.clear();
       document.getElementById("search-input").value = "";
-      document.getElementById("category-filter").value = "ALL";
+      document.getElementById("recipe-tag-filter").value = "ALL";
       document.getElementById("meal-filter").value = "ALL";
       document.getElementById("diet-filter").value = "ALL";
       renderFridgeChips();
@@ -2097,6 +2498,9 @@
       const prefix = isFavorites ? "favorites" : "all-recipes";
       document.getElementById(`${prefix}-section-content`).classList.toggle("hidden", !expanded);
       document.getElementById(`${prefix}-section-toggle`).setAttribute("aria-expanded", String(expanded));
+      if (!isFavorites) {
+        document.getElementById("all-recipes-section-chevron-toggle").setAttribute("aria-expanded", String(expanded));
+      }
       document.getElementById(`${prefix}-section-chevron`).className =
         `fa-solid ${expanded ? "fa-chevron-up" : "fa-chevron-down"} theme-text-muted`;
     }
@@ -2105,6 +2509,28 @@
       if (section === "favorites") showAllFavorites = !showAllFavorites;
       else showAllRecipes = !showAllRecipes;
       renderRecipes();
+    }
+
+    function recipeProteinEstimate(recipe) {
+      const total = recipe.nutrition?.proteinG;
+      if (typeof total === "number" && Number.isFinite(total)) return total;
+      const ingredientNutrition = (recipe.ingredients || []).map(ingredient => ingredient.nutrition?.proteinG);
+      if (!ingredientNutrition.length || ingredientNutrition.some(value => typeof value !== "number" || !Number.isFinite(value))) {
+        return null;
+      }
+      return ingredientNutrition.reduce((sum, value) => sum + value, 0);
+    }
+
+    function recipeUsesAirFryer(recipe) {
+      const methodText = [
+        recipe.title,
+        recipe.summary,
+        recipe.method,
+        recipe.category,
+        ...(recipe.sourceBadges || []),
+        ...(recipe.steps || []).flatMap(step => [step.text, step.tip])
+      ].filter(Boolean).join(" ");
+      return /\bair[\s-]?fry(?:er|ing|ed)?\b/i.test(methodText);
     }
 
     function renderRecipeCards(recipeList) {
@@ -2127,7 +2553,7 @@
                       <i class="${favorite ? "fa-solid" : "fa-regular"} fa-heart" aria-hidden="true"></i>
                     </button>
                     <button type="button" data-delete-recipe="${escapeHtml(rec.id)}" aria-label="Delete ${escapeHtml(rec.title)}" title="Delete recipe"
-                      class="flex items-center justify-center w-9 h-9 text-sm text-white transition rounded-full bg-black/35 hover:bg-red-600">
+                      class="flex items-center justify-center text-sm text-white transition rounded-full w-9 h-9 bg-black/35 hover:bg-red-600">
                       <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
                     </button>
                   </div>
@@ -2180,7 +2606,7 @@
 
     function renderRecipes() {
       const query = document.getElementById("search-input").value.toLowerCase().trim();
-      const category = document.getElementById("category-filter").value;
+      const recipeTag = document.getElementById("recipe-tag-filter").value;
       const mealType = document.getElementById("meal-filter").value;
       const dietType = document.getElementById("diet-filter").value;
       const grid = document.getElementById("recipes-grid");
@@ -2195,8 +2621,10 @@
           rec.creator.toLowerCase().includes(query) ||
           rec.ingredients.some(i => i.name.toLowerCase().includes(query));
 
-        // Category match
-        const matchesCategory = category === "ALL" || rec.category === category;
+        const protein = recipeProteinEstimate(rec);
+        const matchesTag = recipeTag === "ALL" ||
+          (recipeTag === "HIGH_PROTEIN" && protein !== null && protein > 20) ||
+          (recipeTag === "AIR_FRYER" && recipeUsesAirFryer(rec));
         const matchesMealType = mealType === "ALL" || recipeMealType(rec) === mealType;
         const matchesDietType = dietType === "ALL" || recipeDietType(rec) === dietType;
 
@@ -2204,7 +2632,7 @@
           rec.ingredients.some(ingredient => ingredientMatchesSelection(ingredient, selection))
         );
 
-        return matchesQuery && matchesCategory && matchesMealType && matchesDietType && matchesFridge;
+        return matchesQuery && matchesTag && matchesMealType && matchesDietType && matchesFridge;
       });
 
       document.getElementById("recipe-count-badge").textContent = `${filtered.length} Recipe${filtered.length === 1 ? "" : "s"}`;
@@ -2237,6 +2665,181 @@
           });
         });
       });
+    }
+
+    let ownRecipeRowCounter = 0;
+
+    function ownRecipeIngredientRow() {
+      const rowId = ownRecipeRowCounter++;
+      return `
+        <div data-own-recipe-ingredient-row="${rowId}" class="grid grid-cols-12 items-center gap-2 p-2.5 border rounded-xl theme-border theme-surface-alt">
+          <label class="min-w-0 col-span-6 sm:col-span-6"><span class="sr-only">Ingredient name</span>
+            <input data-own-recipe-ingredient-name type="text" maxlength="200" required placeholder="Ingredient name" class="w-full min-w-0 px-2.5 py-2 text-sm border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="col-span-3 sm:col-span-2"><span class="sr-only">Quantity</span>
+            <input data-own-recipe-ingredient-amount type="number" min="0" max="100000" step="any" required placeholder="Amount" class="w-full min-w-0 px-2 py-2 text-sm border rounded-lg theme-border theme-surface">
+          </label>
+          <label class="col-span-2 sm:col-span-3"><span class="sr-only">Unit</span>
+            <input data-own-recipe-ingredient-unit type="text" maxlength="40" placeholder="Unit" class="w-full min-w-0 px-2 py-2 text-sm border rounded-lg theme-border theme-surface">
+          </label>
+          <button type="button" onclick="removeOwnRecipeIngredient(${rowId})" aria-label="Remove ingredient"
+            class="flex items-center justify-center col-span-1 text-red-500 rounded-lg w-9 h-9 hover:bg-red-500/10"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `;
+    }
+
+    function ownRecipeStepRow() {
+      const rowId = ownRecipeRowCounter++;
+      return `
+        <div data-own-recipe-step-row="${rowId}" class="relative p-3 border rounded-xl theme-border theme-surface-alt">
+          <span class="absolute text-xs font-bold top-3 left-3 theme-text-muted">Step</span>
+          <button type="button" onclick="removeOwnRecipeStep(${rowId})" aria-label="Remove step"
+            class="absolute flex items-center justify-center w-8 h-8 text-red-500 rounded-lg top-2 right-2 hover:bg-red-500/10"><i class="fa-solid fa-xmark"></i></button>
+          <label class="block pt-7"><span class="sr-only">Step instructions</span>
+            <textarea data-own-recipe-step-text maxlength="2000" rows="2" required placeholder="Describe what to do..." class="w-full px-3 py-2 text-sm border rounded-lg theme-border theme-surface"></textarea>
+          </label>
+          <label class="block mt-2 text-xs theme-text-muted">Tip <span class="font-normal">(optional)</span>
+            <input data-own-recipe-step-tip type="text" maxlength="1000" placeholder="Add a helpful tip" class="w-full px-3 py-2 mt-1 text-sm border rounded-lg theme-border theme-surface">
+          </label>
+        </div>
+      `;
+    }
+
+    function addOwnRecipeIngredient() {
+      const container = document.getElementById("own-recipe-ingredients");
+      if (container.querySelectorAll("[data-own-recipe-ingredient-row]").length >= 100) {
+        showToast("A recipe can have up to 100 ingredients.");
+        return;
+      }
+      container.insertAdjacentHTML("beforeend", ownRecipeIngredientRow());
+    }
+
+    function removeOwnRecipeIngredient(rowId) {
+      document.querySelector(`[data-own-recipe-ingredient-row="${rowId}"]`)?.remove();
+      if (!document.querySelector("#own-recipe-ingredients [data-own-recipe-ingredient-row]")) {
+        addOwnRecipeIngredient();
+      }
+    }
+
+    function addOwnRecipeStep() {
+      const container = document.getElementById("own-recipe-steps");
+      if (container.querySelectorAll("[data-own-recipe-step-row]").length >= 100) {
+        showToast("A recipe can have up to 100 steps.");
+        return;
+      }
+      container.insertAdjacentHTML("beforeend", ownRecipeStepRow());
+    }
+
+    function removeOwnRecipeStep(rowId) {
+      document.querySelector(`[data-own-recipe-step-row="${rowId}"]`)?.remove();
+      if (!document.querySelector("#own-recipe-steps [data-own-recipe-step-row]")) {
+        addOwnRecipeStep();
+      }
+    }
+
+    function resetOwnRecipeForm() {
+      const form = document.getElementById("own-recipe-form");
+      form.reset();
+      ownRecipeRowCounter = 0;
+      document.getElementById("own-recipe-ingredients").innerHTML = "";
+      document.getElementById("own-recipe-steps").innerHTML = "";
+      document.getElementById("own-recipe-error").classList.add("hidden");
+      document.getElementById("own-recipe-error").textContent = "";
+      document.getElementById("own-recipe-save-btn").disabled = false;
+      document.getElementById("own-recipe-save-btn").textContent = "Save Recipe";
+      addOwnRecipeIngredient();
+      addOwnRecipeStep();
+    }
+
+    function openOwnRecipeModal() {
+      if (!currentUser) {
+        showToast("Sign in to add recipes to your cookbook.");
+        openModal("auth-modal");
+        return;
+      }
+      resetOwnRecipeForm();
+      document.getElementById("own-recipe-modal").classList.remove("hidden");
+      document.getElementById("own-recipe-title").focus();
+    }
+
+    function closeOwnRecipeModal() {
+      document.getElementById("own-recipe-modal").classList.add("hidden");
+    }
+
+    async function saveOwnRecipe(event) {
+      event.preventDefault();
+      if (!currentUser) {
+        showToast("Sign in to add recipes to your cookbook.");
+        openModal("auth-modal");
+        return;
+      }
+      const errorBox = document.getElementById("own-recipe-error");
+      const ingredients = Array.from(document.querySelectorAll("#own-recipe-ingredients [data-own-recipe-ingredient-row]"))
+        .map(row => ({
+          name: row.querySelector("[data-own-recipe-ingredient-name]").value.trim(),
+          amount: Number(row.querySelector("[data-own-recipe-ingredient-amount]").value),
+          unit: row.querySelector("[data-own-recipe-ingredient-unit]").value.trim()
+        }));
+      const steps = Array.from(document.querySelectorAll("#own-recipe-steps [data-own-recipe-step-row]"))
+        .map(row => ({
+          text: row.querySelector("[data-own-recipe-step-text]").value.trim(),
+          tip: row.querySelector("[data-own-recipe-step-tip]").value.trim()
+        }));
+      if (!ingredients.length || ingredients.some(item =>
+        !item.name || !Number.isFinite(item.amount) || item.amount < 0
+      ) || !steps.length || steps.some(step => !step.text)) {
+        errorBox.textContent = "Add at least one valid ingredient and one cooking step.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+
+      const payload = {
+        title: document.getElementById("own-recipe-title").value.trim(),
+        creator: document.getElementById("own-recipe-creator").value.trim(),
+        reelUrl: document.getElementById("own-recipe-reel-url").value.trim(),
+        category: document.getElementById("own-recipe-category").value,
+        mealType: document.getElementById("own-recipe-meal-type").value,
+        dietType: document.getElementById("own-recipe-diet-type").value,
+        prepTime: document.getElementById("own-recipe-prep-time").value.trim() || "Not specified",
+        servings: Number(document.getElementById("own-recipe-servings").value),
+        calories: document.getElementById("own-recipe-calories").value.trim() || "Not specified",
+        sourceBadges: ["Manual entry"],
+        summary: document.getElementById("own-recipe-summary").value.trim(),
+        ingredients: ingredients.map(item => ({
+          name: item.name,
+          amount: item.amount,
+          unitImp: item.unit,
+          unitMet: item.unit,
+          metricFactor: 1,
+          key: "Other"
+        })),
+        steps
+      };
+      const button = document.getElementById("own-recipe-save-btn");
+      button.disabled = true;
+      button.textContent = "Saving...";
+      errorBox.classList.add("hidden");
+      try {
+        const result = await apiRequest("/api/recipes", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const recipe = result.recipe;
+        const [gradient, emoji] = recipeVisuals(recipe);
+        recipes.unshift({ ...recipe, gradient, emoji });
+        closeOwnRecipeModal();
+        renderRecipes();
+        if (!allRecipesSectionExpanded) toggleDashboardRecipeSection("all");
+        document.getElementById("all-recipes-section-content").scrollIntoView({ behavior: "smooth", block: "start" });
+        showToast("Your recipe was added to the cookbook.");
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove("hidden");
+      } finally {
+        button.disabled = false;
+        button.textContent = "Save Recipe";
+      }
     }
 
     // -----------------------------------------------------------------------
@@ -2567,7 +3170,7 @@
           ${step.tip ? `<p class="pt-1 text-xs italic theme-text-secondary"><i class="mr-1 fa-solid fa-lightbulb text-amber-500"></i>Tip: ${escapeHtml(step.tip)}</p>` : ""}
         </div>
       `).join("");
-      const reelUrl = /^https:\/\/(www\.)?instagram\.com\/reel\//i.test(rec.reelUrl) ? rec.reelUrl : "#";
+      const reelUrl = /^https:\/\/(www\.)?instagram\.com\/reel\//i.test(rec.reelUrl) ? rec.reelUrl : "";
       const hasNutrition = hasRecipeNutrition(rec);
       const nutritionHtml = hasNutrition ? `
         <div class="grid grid-cols-3 text-xs gap-x-3 gap-y-2 sm:text-sm">
@@ -2612,12 +3215,14 @@
           <h2 class="mb-2 text-2xl font-bold theme-heading sm:text-4xl">${escapeHtml(rec.emoji)} ${escapeHtml(rec.title)}</h2>
           <div class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-white/90">
             <span>Saved from <strong>${escapeHtml(rec.creator)}</strong></span>
-            <a href="${escapeHtml(reelUrl)}" target="_blank" rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md font-semibold transition">
-              <i class="fa-brands fa-instagram"></i>
-              <span>Watch Original Reel</span>
-              <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
-            </a>
+            ${reelUrl ? `
+              <a href="${escapeHtml(reelUrl)}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-md font-semibold transition">
+                <i class="fa-brands fa-instagram"></i>
+                <span>Watch Original Reel</span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+              </a>
+            ` : ""}
           </div>
         </div>
 
