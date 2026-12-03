@@ -212,6 +212,21 @@ class PantryStockCreate(BaseModel):
     purchaseDate: Optional[date] = None
 
 
+class MedicineSchedule(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=200)
+    gapDays: int = Field(default=0, ge=0, le=365)
+    timesPerDay: int = Field(default=1, ge=1, le=12)
+    foodTiming: Literal["before", "after", "with", "anytime"]
+    startDate: date
+    dosageNote: str = Field(default="", max_length=500)
+
+
+class MedicineDoseRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    date: date
+
+
 class SignupRequest(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     email: EmailStr
@@ -609,6 +624,13 @@ async def startup() -> None:
     )
     await mongo_db.pantry_deductions.create_index(
         [("userId", ASCENDING), ("date", ASCENDING), ("dishId", ASCENDING)], unique=True
+    )
+    await mongo_db.medicines.create_index(
+        [("userId", ASCENDING), ("createdAt", ASCENDING)]
+    )
+    await mongo_db.medicine_dose_logs.create_index(
+        [("userId", ASCENDING), ("medicineId", ASCENDING), ("date", ASCENDING)],
+        unique=True,
     )
 
 
@@ -1207,6 +1229,227 @@ async def delete_pantry_stock(
     if not deleted:
         raise HTTPException(status_code=404, detail="This pantry item was not found.")
     return {"deleted": True, "id": batch_id}
+
+
+def medicine_schedule_dates(medicine: dict, target_date: date) -> tuple[bool, date]:
+    start_date = date.fromisoformat(medicine["startDate"])
+    gap_days = int(medicine["gapDays"])
+    interval_days = gap_days + 1
+    if target_date < start_date:
+        return False, start_date
+    elapsed_days = (target_date - start_date).days
+    days_from_start_to_next_dose = (
+        (elapsed_days + interval_days - 1) // interval_days
+    ) * interval_days
+    next_due = start_date + timedelta(days=days_from_start_to_next_dose)
+    return elapsed_days % interval_days == 0, next_due
+
+
+def medicine_public(medicine: dict, target_date: date) -> dict:
+    is_due_today, next_due_date = medicine_schedule_dates(medicine, target_date)
+    return {
+        "id": medicine["id"],
+        "name": medicine["name"],
+        "gapDays": medicine["gapDays"],
+        "timesPerDay": medicine["timesPerDay"],
+        "foodTiming": medicine["foodTiming"],
+        "startDate": medicine["startDate"],
+        "dosageNote": medicine.get("dosageNote", ""),
+        "isDueToday": is_due_today,
+        "nextDueDate": next_due_date.isoformat(),
+    }
+
+
+@app.get("/api/medicines")
+async def get_medicines(
+    medicine_date: Optional[str] = Query(default=None, alias="date"),
+    user: dict = Depends(authenticated_user),
+) -> dict:
+    medicine_date = validate_meal_date(medicine_date or date.today().isoformat())
+    target_date = date.fromisoformat(medicine_date)
+    cursor = mongo_db.medicines.find({"userId": user["id"]}).sort("createdAt", -1)
+    schedules = [medicine async for medicine in cursor]
+    dose_logs_cursor = mongo_db.medicine_dose_logs.find(
+        {"userId": user["id"], "date": medicine_date}
+    )
+    doses_taken_by_medicine = {
+        log["medicineId"]: int(log["dosesTaken"])
+        async for log in dose_logs_cursor
+    }
+    medicines = [medicine_public(medicine, target_date) for medicine in schedules]
+    today_checklist = []
+    total_doses = 0
+    completed_doses = 0
+    for medicine in medicines:
+        if not medicine["isDueToday"]:
+            continue
+        doses_taken = min(
+            doses_taken_by_medicine.get(medicine["id"], 0),
+            medicine["timesPerDay"],
+        )
+        item = {**medicine, "dosesTaken": doses_taken}
+        today_checklist.append(item)
+        total_doses += medicine["timesPerDay"]
+        completed_doses += doses_taken
+    return {
+        "date": medicine_date,
+        "medicines": medicines,
+        "todayChecklist": today_checklist,
+        "completedDoses": completed_doses,
+        "totalDoses": total_doses,
+    }
+
+
+@app.post("/api/medicines", status_code=201)
+async def create_medicine(
+    body: MedicineSchedule, user: dict = Depends(authenticated_user)
+) -> dict:
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Enter a medicine name.")
+    now = utc_now().isoformat()
+    medicine = {
+        "id": str(uuid.uuid4()),
+        "userId": user["id"],
+        **body.model_dump(exclude={"name"}),
+        "name": name,
+        "startDate": body.startDate.isoformat(),
+        "createdAt": now,
+        "updatedAt": now,
+    }
+    await mongo_db.medicines.insert_one(medicine)
+    return {"medicine": medicine_public(medicine, date.today())}
+
+
+@app.patch("/api/medicines/{medicine_id}")
+async def update_medicine(
+    medicine_id: str,
+    body: MedicineSchedule,
+    user: dict = Depends(authenticated_user),
+) -> dict:
+    name = body.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="Enter a medicine name.")
+    values = body.model_dump(exclude={"name"})
+    values["name"] = name
+    values["startDate"] = body.startDate.isoformat()
+    values["updatedAt"] = utc_now().isoformat()
+    result = await mongo_db.medicines.update_one(
+        {"id": medicine_id, "userId": user["id"]},
+        {"$set": values},
+    )
+    if result.matched_count != 1:
+        raise HTTPException(status_code=404, detail="This medicine was not found.")
+    medicine = await mongo_db.medicines.find_one(
+        {"id": medicine_id, "userId": user["id"]}
+    )
+    return {"medicine": medicine_public(medicine, date.today())}
+
+
+@app.delete("/api/medicines/{medicine_id}")
+async def delete_medicine(
+    medicine_id: str, user: dict = Depends(authenticated_user)
+) -> dict:
+    async def remove_medicine(session) -> bool:
+        result = await mongo_db.medicines.delete_one(
+            {"id": medicine_id, "userId": user["id"]}, session=session
+        )
+        if result.deleted_count != 1:
+            return False
+        await mongo_db.medicine_dose_logs.delete_many(
+            {"medicineId": medicine_id, "userId": user["id"]},
+            session=session,
+        )
+        return True
+
+    try:
+        async with mongo_client.start_session() as session:
+            deleted = await session.with_transaction(remove_medicine)
+    except OperationFailure as error:
+        if error.code in {20, 303}:
+            raise HTTPException(
+                status_code=503,
+                detail="Deleting a medicine requires MongoDB transactions. Use MongoDB Atlas or another replica set.",
+            ) from error
+        raise
+    if not deleted:
+        raise HTTPException(status_code=404, detail="This medicine was not found.")
+    return {"deleted": True, "id": medicine_id}
+
+
+@app.post("/api/medicines/{medicine_id}/doses")
+async def record_medicine_dose(
+    medicine_id: str,
+    body: MedicineDoseRecord,
+    user: dict = Depends(authenticated_user),
+) -> dict:
+    medicine_date = body.date.isoformat()
+    medicine = await mongo_db.medicines.find_one(
+        {"id": medicine_id, "userId": user["id"]}
+    )
+    if not medicine:
+        raise HTTPException(status_code=404, detail="This medicine was not found.")
+    is_due_today, _ = medicine_schedule_dates(medicine, body.date)
+    if not is_due_today:
+        raise HTTPException(
+            status_code=409,
+            detail="This medicine is not scheduled for the selected date.",
+        )
+
+    log_query = {
+        "userId": user["id"],
+        "medicineId": medicine_id,
+        "date": medicine_date,
+    }
+    dose_limit = int(medicine["timesPerDay"])
+    now = utc_now().isoformat()
+    existing_log = await mongo_db.medicine_dose_logs.find_one(log_query)
+    if existing_log is None:
+        try:
+            await mongo_db.medicine_dose_logs.insert_one(
+                {
+                    **log_query,
+                    "dosesTaken": 1,
+                    "createdAt": now,
+                    "updatedAt": now,
+                }
+            )
+            return {
+                "medicineId": medicine_id,
+                "date": medicine_date,
+                "dosesTaken": 1,
+                "timesPerDay": dose_limit,
+                "complete": dose_limit == 1,
+            }
+        except DuplicateKeyError:
+            existing_log = await mongo_db.medicine_dose_logs.find_one(log_query)
+
+    if existing_log is not None and int(existing_log["dosesTaken"]) < dose_limit:
+        result = await mongo_db.medicine_dose_logs.update_one(
+            {**log_query, "dosesTaken": {"$lt": dose_limit}},
+            {"$inc": {"dosesTaken": 1}, "$set": {"updatedAt": now}},
+        )
+        if result.matched_count != 1:
+            existing_log = await mongo_db.medicine_dose_logs.find_one(log_query)
+            if existing_log is None or int(existing_log["dosesTaken"]) < dose_limit:
+                raise HTTPException(
+                    status_code=409,
+                    detail="Could not record this dose. Please try again.",
+                )
+    elif existing_log is None:
+        raise HTTPException(
+            status_code=409,
+            detail="Could not record this dose. Please try again.",
+        )
+    current_log = await mongo_db.medicine_dose_logs.find_one(log_query)
+    doses_taken = min(int(current_log["dosesTaken"]), dose_limit)
+    return {
+        "medicineId": medicine_id,
+        "date": medicine_date,
+        "dosesTaken": doses_taken,
+        "timesPerDay": dose_limit,
+        "complete": doses_taken >= dose_limit,
+    }
 
 
 @app.get("/api/meal-tracker/daily/{meal_date}")

@@ -187,6 +187,10 @@
           aria-label="Pantry" title="Pantry" aria-current="false" class="theme-surface-alt flex items-center gap-2 px-2.5 py-2 text-xs lg:text-sm font-semibold transition app-nav-link rounded-xl whitespace-nowrap">
           <i class="fa-solid fa-box-open"></i><span class="hidden lg:inline">Pantry</span>
         </button>
+        <button type="button" data-app-page="medicines" onclick="navigateAppPage('medicines')"
+          aria-label="Medicines" title="Medicines" aria-current="false" class="theme-surface-alt flex items-center gap-2 px-2.5 py-2 text-xs lg:text-sm font-semibold transition app-nav-link rounded-xl whitespace-nowrap">
+          <i class="fa-solid fa-pills"></i><span class="hidden lg:inline">Medicines</span>
+        </button>
       </nav>
 
       <!-- Right Action Buttons -->
@@ -231,6 +235,10 @@
         <button type="button" data-app-page="pantry" onclick="navigateAppPage('pantry')"
           aria-current="false" class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition theme-surface-alt app-nav-link rounded-xl">
           <i class="w-5 text-center fa-solid fa-box-open"></i><span>Pantry</span>
+        </button>
+        <button type="button" data-app-page="medicines" onclick="navigateAppPage('medicines')"
+          aria-current="false" class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition theme-surface-alt app-nav-link rounded-xl">
+          <i class="w-5 text-center fa-solid fa-pills"></i><span>Medicines</span>
         </button>
       </nav>
     </aside>
@@ -485,36 +493,45 @@
             </div>
           </div>
 
-          <section aria-label="Daily nutrition progress" class="space-y-3">
-            <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-end">
-              <div><h2 class="text-lg font-bold theme-heading">Daily Nutrition</h2></div>
-              <p class="text-[10px] theme-text-muted">Protein: weight-based • Fat: 27.5% calories • Fiber: 14 g/1,000 kcal • Water: 32.5 ml/kg</p>
-            </div>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
-                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Protein</span><span id="protein-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
-                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="protein-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+          <section aria-label="Daily nutrition progress" class="overflow-hidden border rounded-2xl theme-surface-alt theme-border">
+            <button id="daily-nutrition-toggle" type="button" onclick="toggleDailyNutrition()" aria-expanded="false" aria-controls="daily-nutrition-content"
+              class="flex items-center w-full gap-3 p-4 text-left sm:p-5">
+
+              <span class="flex-1 min-w-0">
+                <span class="block text-lg font-bold theme-heading">Daily Nutrition</span>
+                <span id="daily-nutrition-summary" class="block text-xs truncate theme-text-secondary">Protein: weight-based • Fat: 27.5% calories • Fiber: 14 g/1,000 kcal • Water: 32.5 ml/kg</span>
+              </span>
+              <i id="daily-nutrition-chevron" class="fa-solid fa-chevron-down theme-text-muted"></i>
+            </button>
+
+            <div id="daily-nutrition-content" class="hidden p-4 pt-3 space-y-3 border-t theme-border sm:p-5">
+
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div class="p-4 border theme-surface theme-border rounded-xl">
+                  <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Protein</span><span id="protein-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                  <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="protein-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+                </div>
+                <div class="p-4 border theme-surface theme-border rounded-xl">
+                  <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Carbohydrates</span><span id="carbs-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                  <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="carbs-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+                </div>
+                <div class="p-4 border theme-surface theme-border rounded-xl">
+                  <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Fat</span><span id="fat-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                  <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="fat-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+                </div>
+                <div class="p-4 border theme-surface theme-border rounded-xl">
+                  <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Fiber</span><span id="fiber-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
+                  <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="fiber-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+                </div>
               </div>
-              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
-                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Carbohydrates</span><span id="carbs-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
-                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="carbs-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
+              <div class="flex flex-wrap items-center justify-between gap-3 p-4 border theme-surface theme-border rounded-xl">
+                <div>
+                  <p class="text-sm font-semibold">Water intake</p>
+                  <p id="water-progress-label" class="mt-1 text-xs theme-text-secondary">Set your profile to calculate a water target.</p>
+                  <div class="h-2 max-w-full mt-2 overflow-hidden rounded-full w-52 bg-black/10"><div id="water-progress-bar" class="h-full rounded-full bg-sky-500" style="width:0%"></div></div>
+                </div>
+                <button id="add-water-cup-btn" type="button" onclick="addWaterCup()" class="rounded-xl px-4 py-2.5 text-sm font-bold border theme-border theme-surface-alt hover:opacity-80 disabled:opacity-50"><i class="mr-1 fa-solid fa-plus"></i>1 cup <span class="font-normal">(250 ml)</span></button>
               </div>
-              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
-                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Fat</span><span id="fat-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
-                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="fat-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
-              </div>
-              <div class="p-4 border theme-surface-alt theme-border rounded-xl">
-                <div class="flex justify-between gap-2"><span class="text-sm font-semibold">Fiber</span><span id="fiber-progress-label" class="text-xs theme-text-secondary">— / — g</span></div>
-                <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div id="fiber-progress-bar" class="h-full rounded-full" style="width:0%;background:var(--accent)"></div></div>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 p-4 border theme-surface-alt theme-border rounded-xl">
-              <div>
-                <p class="text-sm font-semibold">Water intake</p>
-                <p id="water-progress-label" class="mt-1 text-xs theme-text-secondary">Set your profile to calculate a water target.</p>
-                <div class="h-2 max-w-full mt-2 overflow-hidden rounded-full w-52 bg-black/10"><div id="water-progress-bar" class="h-full rounded-full bg-sky-500" style="width:0%"></div></div>
-              </div>
-              <button id="add-water-cup-btn" type="button" onclick="addWaterCup()" class="rounded-xl px-4 py-2.5 text-sm font-bold border theme-border theme-surface hover:opacity-80 disabled:opacity-50"><i class="mr-1 fa-solid fa-plus"></i>1 cup <span class="font-normal">(250 ml)</span></button>
             </div>
           </section>
         </div>
@@ -584,8 +601,8 @@
           <h1 class="text-2xl font-bold tracking-tight theme-heading sm:text-4xl">Pantry</h1>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 p-2 border theme-surface theme-border rounded-2xl">
-          <div role="tablist" aria-label="Pantry lists" class="flex items-center gap-2">
+        <div class="flex flex-col items-start gap-2.5 p-2 border sm:flex-row sm:items-center sm:justify-between theme-surface theme-border rounded-2xl">
+          <div role="tablist" aria-label="Pantry lists" class="flex flex-wrap items-center gap-2">
             <button id="pantry-today-tab" type="button" role="tab" aria-selected="true" aria-controls="pantry-today-panel"
               onclick="setPantryTab('today')" class="px-4 py-2 text-sm font-semibold transition rounded-full theme-accent-bg">
               Today's List <span id="pantry-today-count" class="ml-1"></span>
@@ -596,7 +613,7 @@
             </button>
           </div>
           <button type="button" onclick="openPantryStockModal()"
-            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 ml-auto text-sm font-bold transition theme-accent-bg rounded-xl whitespace-nowrap hover:opacity-90">
+            class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold transition theme-accent-bg rounded-xl whitespace-nowrap hover:opacity-90">
             <i class="fa-solid fa-plus"></i><span>Add Stock</span>
           </button>
         </div>
@@ -604,11 +621,110 @@
         <p id="pantry-current-date" class="text-xs theme-text-muted"></p>
         <section id="pantry-today-panel" role="tabpanel" aria-labelledby="pantry-today-tab" class="space-y-3">
           <div id="pantry-today-list" class="space-y-3"></div>
-          <p id="pantry-today-empty" class="hidden p-8 text-sm text-center border theme-surface theme-text-muted">Nothing added to today's list yet. Use Add Stock to log a grocery purchase.</p>
+          <p id="pantry-today-empty" class="hidden p-8 text-sm text-center border theme-surface theme-text-muted">Nothing added to today's list yet.</p>
         </section>
         <section id="pantry-available-panel" role="tabpanel" aria-labelledby="pantry-available-tab" class="hidden space-y-3">
           <div id="pantry-available-list" class="space-y-3"></div>
-          <p id="pantry-available-empty" class="hidden p-8 text-sm text-center border theme-surface theme-text-muted">Your pantry is empty. Add stock to start tracking ingredients.</p>
+          <p id="pantry-available-empty" class="hidden p-8 text-sm text-center border theme-surface theme-text-muted">Your pantry is empty.</p>
+        </section>
+      </section>
+
+      <section id="medicines-page" class="hidden space-y-6">
+        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            
+            <h1 class="mt-3 text-3xl font-bold tracking-tight theme-heading sm:text-4xl">Medicines</h1>
+            <p id="medicines-current-date" class="mt-1 theme-text-secondary"></p>
+          </div>
+          <div class="flex items-center gap-3 p-3 border theme-surface theme-border rounded-2xl">
+            <span class="flex items-center justify-center text-lg w-11 h-11 rounded-xl theme-accent-soft"><i class="fa-solid fa-check-double"></i></span>
+            <div>
+              <p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">Today's progress</p>
+              <p id="medicines-progress" class="font-bold theme-heading">0 of 0 doses taken</p>
+            </div>
+          </div>
+        </div>
+
+        <section class="overflow-hidden border theme-surface theme-border rounded-2xl">
+          <button id="add-medicine-toggle" type="button" onclick="toggleAddMedicineForm()" aria-expanded="false" aria-controls="add-medicine-content"
+            class="flex items-center w-full gap-3 p-4 text-left transition sm:p-5 hover:opacity-95">
+            <span class="flex items-center justify-center w-10 h-10 text-lg rounded-xl theme-accent-bg shrink-0"><i class="fa-solid fa-plus"></i></span>
+            <span class="flex-1 min-w-0">
+              <span id="medicine-form-heading" class="block text-xl font-bold theme-heading">Add Medicine</span>
+            </span>
+            <i id="add-medicine-chevron" class="fa-solid fa-chevron-down theme-text-muted"></i>
+          </button>
+          <div id="add-medicine-content" class="hidden border-t theme-border">
+            <form id="medicine-form" onsubmit="saveMedicine(event)" class="p-4 space-y-5 sm:p-6">
+              <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary sm:col-span-2">Medicine name
+                  <input id="medicine-name" type="text" maxlength="200" required placeholder="e.g., Pantoprazole 40mg, Vitamin D3 60K"
+                    class="w-full px-4 py-3 mt-2 text-sm font-normal normal-case border rounded-xl theme-border theme-surface-alt">
+                </label>
+                <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Repeat schedule · gap days
+                  <div class="flex items-center gap-3 mt-2">
+                    <span class="text-sm font-normal normal-case theme-text-secondary">Every</span>
+                    <input id="medicine-gap-days" type="number" min="0" max="365" step="1" value="0" required
+                      class="w-24 px-3 py-3 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+                    <span class="text-sm font-normal normal-case theme-text-secondary">day(s) between doses</span>
+                  </div>
+                </label>
+                <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Times per day
+                  <select id="medicine-times-per-day" required class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+                    <option value="1">1 time / day</option><option value="2">2 times / day</option>
+                    <option value="3">3 times / day</option><option value="4">4 times / day</option>
+                    <option value="5">5 times / day</option><option value="6">6 times / day</option>
+                  </select>
+                </label>
+                <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Food timing
+                  <select id="medicine-food-timing" required class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+                    <option value="before">Before food</option><option value="after">After food</option>
+                    <option value="with">With food</option><option value="anytime">Anytime</option>
+                  </select>
+                </label>
+                <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary">Start date
+                  <input id="medicine-start-date" type="date" required class="w-full px-4 py-3 mt-2 text-sm font-medium normal-case border rounded-xl theme-border theme-surface-alt">
+                </label>
+                <label class="text-xs font-bold tracking-wide uppercase theme-text-secondary sm:col-span-2">Dosage note <span class="font-normal normal-case theme-text-muted">(optional)</span>
+                  <input id="medicine-dosage-note" type="text" maxlength="500" placeholder="e.g., 1 tablet with warm water, 30 mins before breakfast"
+                    class="w-full px-4 py-3 mt-2 text-sm font-normal normal-case border rounded-xl theme-border theme-surface-alt">
+                </label>
+              </div>
+              <p id="medicine-form-error" role="alert" class="hidden text-sm text-red-600"></p>
+              <div class="flex flex-col-reverse justify-end gap-2 pt-4 border-t sm:flex-row theme-border">
+                <button id="medicine-cancel-edit" type="button" onclick="cancelMedicineEdit()" class="hidden px-4 py-3 text-sm font-semibold border rounded-xl theme-border theme-surface-alt">Cancel edit</button>
+                <button id="medicine-save-button" type="submit" class="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-bold theme-accent-bg rounded-xl">
+                  <i class="fa-solid fa-plus"></i><span>Add Medicine</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section class="space-y-3">
+          <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+            <div>
+              <h2 class="text-2xl font-bold theme-heading">Today's Checklist</h2>
+              
+            </div>
+            <span id="medicines-due-count" class="self-start px-3 py-1 text-xs font-semibold rounded-full theme-accent-soft sm:self-auto">0 medicines due</span>
+          </div>
+          <div id="medicines-today-list" class="space-y-3"></div>
+          <p id="medicines-today-empty" class="hidden p-8 text-sm text-center border theme-surface theme-border theme-text-muted rounded-2xl">No medicines are scheduled for today.</p>
+        </section>
+
+        <section class="overflow-hidden border theme-surface theme-border rounded-2xl">
+          <button id="all-medicines-toggle" type="button" onclick="toggleAllMedicines()" aria-expanded="false" aria-controls="all-medicines-content"
+            class="flex items-center w-full gap-3 p-4 text-left sm:p-5">
+            <span class="flex items-center justify-center w-10 h-10 rounded-xl theme-accent-soft"><i class="fa-solid fa-prescription-bottle-medical"></i></span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-lg font-bold theme-heading">All Medicines</span>
+              
+            </span>
+            <span id="all-medicines-count" class="px-2.5 py-1 text-xs font-bold rounded-full theme-accent-soft">0</span>
+            <i id="all-medicines-chevron" class="fa-solid fa-chevron-up theme-text-muted"></i>
+          </button>
+          <div id="all-medicines-content" class="grid grid-cols-1 gap-3 p-3 border-t theme-border sm:grid-cols-2 sm:p-4"></div>
         </section>
       </section>
     </main>
@@ -1064,6 +1180,14 @@
     let mealGroupOpenState = {};
     let editingMealDishId = null;
     let mealDishEstimate = null;
+    let medicines = [];
+    let todayMedicineChecklist = [];
+    let medicineDosesCompleted = 0;
+    let medicineDosesTotal = 0;
+    let editingMedicineId = null;
+    const pendingMedicineDoseIds = new Set();
+    let allMedicinesExpanded = false;
+    let addMedicineExpanded = false;
 
     async function apiRequest(path, options = {}) {
       let response;
@@ -1396,16 +1520,18 @@
     }
 
     function navigateAppPage(page) {
-      if (["meal-tracker", "pantry"].includes(page) && !currentUser) {
-        showToast(`Sign in to open your ${page === "pantry" ? "pantry" : "meal tracker"}.`);
+      if (["meal-tracker", "pantry", "medicines"].includes(page) && !currentUser) {
+        const pageName = page === "pantry" ? "pantry" : page === "medicines" ? "medicines" : "meal tracker";
+        showToast(`Sign in to open your ${pageName}.`);
         openModal("auth-modal");
         return;
       }
-      if (!["dashboard", "meal-tracker", "pantry"].includes(page)) return;
+      if (!["dashboard", "meal-tracker", "pantry", "medicines"].includes(page)) return;
       activeAppPage = page;
       document.getElementById("dashboard-page").classList.toggle("hidden", page !== "dashboard");
       document.getElementById("meal-tracker-page").classList.toggle("hidden", page !== "meal-tracker");
       document.getElementById("pantry-page").classList.toggle("hidden", page !== "pantry");
+      document.getElementById("medicines-page").classList.toggle("hidden", page !== "medicines");
       document.querySelectorAll(".app-nav-link").forEach(button => {
         const active = button.dataset.appPage === page;
         button.classList.toggle("theme-accent-bg", active);
@@ -1417,6 +1543,9 @@
       }
       if (page === "pantry") {
         loadPantryData().catch(error => showToast(error.message));
+      }
+      if (page === "medicines") {
+        loadMedicinesData().catch(error => showToast(error.message));
       }
       if (window.matchMedia("(max-width: 767px)").matches) {
         document.getElementById("app-sidebar").classList.add("hidden");
@@ -1533,6 +1662,15 @@
         "aria-expanded",
         String(!editor.classList.contains("hidden"))
       );
+    }
+
+    function toggleDailyNutrition() {
+      const content = document.getElementById("daily-nutrition-content");
+      const expanded = content.classList.contains("hidden");
+      content.classList.toggle("hidden", !expanded);
+      document.getElementById("daily-nutrition-toggle").setAttribute("aria-expanded", String(expanded));
+      document.getElementById("daily-nutrition-chevron").className =
+        `fa-solid ${expanded ? "fa-chevron-up" : "fa-chevron-down"} theme-text-muted`;
     }
 
     function toggleMealGroup(mealType) {
@@ -1653,6 +1791,11 @@
       } catch (error) {
         showToast(error.message);
       }
+      try {
+        await loadMedicinesData();
+      } catch (error) {
+        showToast(error.message);
+      }
     }
 
     async function handleAuthSubmit(e) {
@@ -1708,11 +1851,18 @@
       mealWaterMl = 0;
       pantryTodayItems = [];
       pantryAvailableItems = [];
+      medicines = [];
+      todayMedicineChecklist = [];
+      medicineDosesCompleted = 0;
+      medicineDosesTotal = 0;
+      editingMedicineId = null;
+      pendingMedicineDoseIds.clear();
       mealGroupOpenState = {};
       navigateAppPage("dashboard");
       renderCalorieProfile();
       renderMealLog();
       renderPantry();
+      renderMedicines();
       renderFridgeChips();
       renderAuthHeader();
       renderRecipes();
@@ -1826,6 +1976,260 @@
       renderPantry();
       renderFridgeChips();
       renderRecipes();
+    }
+
+    function medicineFoodTimingLabel(foodTiming) {
+      return {
+        before: "Before food",
+        after: "After food",
+        with: "With food",
+        anytime: "Anytime"
+      }[foodTiming] || "Anytime";
+    }
+
+    function medicineRepeatLabel(medicine) {
+      const interval = Number(medicine.gapDays) + 1;
+      return interval === 1 ? "Every day" : `Every ${interval} days (${medicine.gapDays} day${medicine.gapDays === 1 ? "" : "s"} gap)`;
+    }
+
+    function medicineDateLabel(dateValue, options = { year: "numeric", month: "short", day: "numeric" }) {
+      if (!dateValue) return "";
+      return new Date(`${dateValue}T00:00:00`).toLocaleDateString(undefined, options);
+    }
+
+    function medicineActionButtons(medicine) {
+      const safeId = escapeHtml(medicine.id);
+      const safeName = escapeHtml(medicine.name);
+      return `
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="editMedicine('${safeId}')" aria-label="Edit ${safeName}" title="Edit medicine"
+            class="flex items-center justify-center w-10 h-10 border rounded-xl theme-border theme-surface-alt hover:opacity-80">
+            <i class="fa-solid fa-pen" style="color:var(--accent)" aria-hidden="true"></i>
+          </button>
+          <button type="button" onclick="deleteMedicine('${safeId}')" aria-label="Delete ${safeName}" title="Delete medicine"
+            class="flex items-center justify-center w-10 h-10 text-red-600 border rounded-xl theme-border theme-surface-alt hover:bg-red-500/10">
+            <i class="fa-regular fa-trash-can" aria-hidden="true"></i>
+          </button>
+        </div>`;
+    }
+
+    function renderMedicineCard(medicine, checklistItem = null) {
+      const isChecklist = checklistItem !== null;
+      const dosesTaken = isChecklist ? Number(checklistItem.dosesTaken || 0) : 0;
+      const timesPerDay = Number(medicine.timesPerDay);
+      const complete = isChecklist && dosesTaken >= timesPerDay;
+      const pending = pendingMedicineDoseIds.has(medicine.id);
+      const repeatLabel = medicineRepeatLabel(medicine);
+      const note = medicine.dosageNote
+        ? `<p class="mt-1 text-xs italic theme-text-muted">${escapeHtml(medicine.dosageNote)}</p>`
+        : "";
+      const badge = isChecklist
+        ? `<span class="px-2.5 py-1 text-[11px] font-bold rounded-lg theme-accent-soft">Dose ${dosesTaken} of ${timesPerDay}${complete ? " · Complete" : ` · ${timesPerDay - dosesTaken} left`}</span>`
+        : `<span class="px-2.5 py-1 text-[11px] font-bold rounded-full theme-accent-soft">${medicine.isDueToday ? "Due today" : `Next due ${medicineDateLabel(medicine.nextDueDate, { month: "short", day: "numeric" })}`}</span>`;
+      const checkbox = isChecklist ? `
+        <button type="button" onclick="recordMedicineDose('${escapeHtml(medicine.id)}')"
+          aria-label="${complete ? `${escapeHtml(medicine.name)} doses complete` : `Record one dose of ${escapeHtml(medicine.name)}`}"
+          aria-pressed="${complete}" ${complete || pending ? "disabled" : ""}
+          title="${complete ? "All doses taken today" : "Record one dose taken"}"
+          class="flex items-center justify-center w-6 h-6 text-xs transition border-2 rounded-lg shrink-0 ${complete ? "theme-accent-bg border-transparent" : "theme-surface theme-border hover:border-[var(--accent)]"} disabled:cursor-default disabled:opacity-75">
+          ${complete ? '<i class="fa-solid fa-check" aria-hidden="true"></i>' : pending ? '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>' : ""}
+        </button>` : "";
+      const headingClasses = `font-bold theme-heading ${complete ? "line-through opacity-60" : ""}`;
+      const summary = `
+        <div class="flex-1 min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="${headingClasses}">${escapeHtml(medicine.name)}</h3>
+            <span class="px-2.5 py-1 text-[11px] font-semibold rounded-full theme-accent-soft">${medicineFoodTimingLabel(medicine.foodTiming)}</span>
+            ${badge}
+          </div>
+          <p class="mt-1 text-xs theme-text-muted"><i class="mr-1 fa-solid fa-repeat"></i>${escapeHtml(repeatLabel)} <span class="mx-1">·</span>${timesPerDay} dose${timesPerDay === 1 ? "" : "s"} per day</p>
+          ${note}
+        </div>`;
+      return `
+        <article class="flex flex-col gap-3 p-4 border theme-surface theme-border rounded-2xl sm:flex-row sm:items-center">
+          ${checkbox}
+          ${summary}
+          ${medicineActionButtons(medicine)}
+        </article>`;
+    }
+
+    function renderMedicines() {
+      const today = formatLocalDate();
+      const dateElement = document.getElementById("medicines-current-date");
+      if (!dateElement) return;
+      dateElement.textContent = medicineDateLabel(today, {
+        weekday: "long", year: "numeric", month: "long", day: "numeric"
+      });
+      document.getElementById("medicine-start-date").value ||= today;
+      document.getElementById("medicines-progress").textContent =
+        `${medicineDosesCompleted} of ${medicineDosesTotal} doses taken today`;
+      const dueCount = todayMedicineChecklist.length;
+      document.getElementById("medicines-due-count").textContent =
+        `${dueCount} medicine${dueCount === 1 ? "" : "s"} due`;
+      document.getElementById("medicines-today-list").innerHTML =
+        todayMedicineChecklist.map(item => renderMedicineCard(item, item)).join("");
+      document.getElementById("medicines-today-empty").classList.toggle("hidden", dueCount > 0);
+      document.getElementById("all-medicines-count").textContent = medicines.length;
+      document.getElementById("all-medicines-content").innerHTML = medicines.length
+        ? medicines.map(item => renderMedicineCard(item)).join("")
+        : `<p class="p-6 text-sm text-center theme-text-muted sm:col-span-2">No medicines saved yet.</p>`;
+      document.getElementById("all-medicines-content").classList.toggle("hidden", !allMedicinesExpanded);
+      document.getElementById("all-medicines-toggle").setAttribute("aria-expanded", String(allMedicinesExpanded));
+      document.getElementById("all-medicines-chevron").className =
+        `fa-solid ${allMedicinesExpanded ? "fa-chevron-up" : "fa-chevron-down"} theme-text-muted`;
+    }
+
+    async function loadMedicinesData() {
+      if (!currentUser) {
+        medicines = [];
+        todayMedicineChecklist = [];
+        medicineDosesCompleted = 0;
+        medicineDosesTotal = 0;
+      } else {
+        const result = await apiRequest(`/api/medicines?date=${encodeURIComponent(formatLocalDate())}`);
+        medicines = result.medicines || [];
+        todayMedicineChecklist = result.todayChecklist || [];
+        medicineDosesCompleted = Number(result.completedDoses || 0);
+        medicineDosesTotal = Number(result.totalDoses || 0);
+      }
+      renderMedicines();
+    }
+
+    function toggleAllMedicines() {
+      allMedicinesExpanded = !allMedicinesExpanded;
+      renderMedicines();
+    }
+    
+    function toggleAddMedicineForm(forceState = null) {
+      addMedicineExpanded = forceState !== null ? Boolean(forceState) : !addMedicineExpanded;
+      const content = document.getElementById("add-medicine-content");
+      const toggle = document.getElementById("add-medicine-toggle");
+      const chevron = document.getElementById("add-medicine-chevron");
+      if (!content || !toggle || !chevron) return;
+      content.classList.toggle("hidden", !addMedicineExpanded);
+      toggle.setAttribute("aria-expanded", String(addMedicineExpanded));
+      chevron.className = `fa-solid ${addMedicineExpanded ? "fa-chevron-up" : "fa-chevron-down"} theme-text-muted`;
+    }
+
+    async function saveMedicine(event) {
+      event.preventDefault();
+      const errorBox = document.getElementById("medicine-form-error");
+      const button = document.getElementById("medicine-save-button");
+      const isEditing = Boolean(editingMedicineId);
+      const payload = {
+        name: document.getElementById("medicine-name").value.trim(),
+        gapDays: Number(document.getElementById("medicine-gap-days").value),
+        timesPerDay: Number(document.getElementById("medicine-times-per-day").value),
+        foodTiming: document.getElementById("medicine-food-timing").value,
+        startDate: document.getElementById("medicine-start-date").value,
+        dosageNote: document.getElementById("medicine-dosage-note").value.trim()
+      };
+      if (!payload.name || !payload.startDate || !Number.isInteger(payload.gapDays) || payload.gapDays < 0 ||
+          !Number.isInteger(payload.timesPerDay) || payload.timesPerDay < 1) {
+        errorBox.textContent = "Enter a medicine name, valid schedule, and start date.";
+        errorBox.classList.remove("hidden");
+        return;
+      }
+      button.disabled = true;
+      button.querySelector("span").textContent = isEditing ? "Saving Changes..." : "Adding...";
+      errorBox.classList.add("hidden");
+      try {
+        const path = isEditing
+          ? `/api/medicines/${encodeURIComponent(editingMedicineId)}`
+          : "/api/medicines";
+        await apiRequest(path, {
+          method: isEditing ? "PATCH" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (error) {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove("hidden");
+        button.disabled = false;
+        button.querySelector("span").textContent = isEditing ? "Save Changes" : "Add Medicine";
+        return;
+      } finally {
+        if (button.disabled) {
+          button.disabled = false;
+          button.querySelector("span").textContent = isEditing ? "Save Changes" : "Add Medicine";
+        }
+      }
+      cancelMedicineEdit();
+      try {
+        await loadMedicinesData();
+        showToast(isEditing ? "Medicine schedule updated." : "Medicine added.");
+      } catch (error) {
+        showToast(`Medicine saved, but the list could not refresh: ${error.message}`);
+      }
+    }
+
+    function editMedicine(medicineId) {
+      const medicine = medicines.find(item => item.id === medicineId);
+      if (!medicine) return;
+      editingMedicineId = medicineId;
+      document.getElementById("medicine-name").value = medicine.name;
+      document.getElementById("medicine-gap-days").value = medicine.gapDays;
+      document.getElementById("medicine-times-per-day").value = medicine.timesPerDay;
+      document.getElementById("medicine-food-timing").value = medicine.foodTiming;
+      document.getElementById("medicine-start-date").value = medicine.startDate;
+      document.getElementById("medicine-dosage-note").value = medicine.dosageNote || "";
+      document.getElementById("medicine-form-heading").textContent = "Edit Medicine";
+      document.getElementById("medicine-save-button").querySelector("span").textContent = "Save Changes";
+      document.getElementById("medicine-save-button").querySelector("i").className = "fa-solid fa-floppy-disk";
+      document.getElementById("medicine-cancel-edit").classList.remove("hidden");
+      document.getElementById("medicine-form-error").classList.add("hidden");
+      toggleAddMedicineForm(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      document.getElementById("medicine-name").focus();
+    }
+
+    function cancelMedicineEdit() {
+      editingMedicineId = null;
+      document.getElementById("medicine-form").reset();
+      document.getElementById("medicine-start-date").value = formatLocalDate();
+      document.getElementById("medicine-gap-days").value = "0";
+      document.getElementById("medicine-times-per-day").value = "1";
+      document.getElementById("medicine-form-heading").textContent = "Add Medicine";
+      document.getElementById("medicine-save-button").querySelector("span").textContent = "Add Medicine";
+      document.getElementById("medicine-save-button").querySelector("i").className = "fa-solid fa-plus";
+      document.getElementById("medicine-cancel-edit").classList.add("hidden");
+      document.getElementById("medicine-form-error").classList.add("hidden");
+      toggleAddMedicineForm(false);
+    }
+
+    async function deleteMedicine(medicineId) {
+      const medicine = medicines.find(item => item.id === medicineId);
+      if (!medicine || !window.confirm(`Delete the schedule for ${medicine.name}? Its dose checklist history will also be removed.`)) return;
+      try {
+        await apiRequest(`/api/medicines/${encodeURIComponent(medicineId)}`, { method: "DELETE" });
+        if (editingMedicineId === medicineId) cancelMedicineEdit();
+        await loadMedicinesData();
+        showToast(`${medicine.name} deleted.`);
+      } catch (error) {
+        showToast(`Could not delete ${medicine.name}: ${error.message}`);
+      }
+    }
+
+    async function recordMedicineDose(medicineId) {
+      if (pendingMedicineDoseIds.has(medicineId)) return;
+      const item = todayMedicineChecklist.find(medicine => medicine.id === medicineId);
+      if (!item || Number(item.dosesTaken) >= Number(item.timesPerDay)) return;
+      pendingMedicineDoseIds.add(medicineId);
+      renderMedicines();
+      try {
+        const result = await apiRequest(`/api/medicines/${encodeURIComponent(medicineId)}/doses`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: formatLocalDate() })
+        });
+        await loadMedicinesData();
+        showToast(`Dose recorded: ${result.dosesTaken} of ${result.timesPerDay}.`);
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        pendingMedicineDoseIds.delete(medicineId);
+        renderMedicines();
+      }
     }
 
     function openPantryStockModal() {
@@ -3532,6 +3936,7 @@
       updateMealTrackerDate();
       renderCalorieProfile();
       renderMealLog();
+      renderMedicines();
       navigateAppPage("dashboard");
       document.querySelectorAll("#calorie-profile-editor input, #calorie-profile-editor select").forEach(input => {
         input.addEventListener("input", renderCalorieProfilePreview);

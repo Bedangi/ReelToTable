@@ -124,7 +124,7 @@ class FakeSession:
 
 
 class FakeMongoClient:
-    async def start_session(self):
+    def start_session(self):
         return FakeSession()
 
 

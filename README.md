@@ -33,6 +33,7 @@ Create a Render Blueprint from `render.yaml`, then set the secret `GEMINI_API_KE
 - `GET /api/meal-tracker/profile`, `PUT /api/meal-tracker/profile`, `POST /api/meal-tracker/estimate`
 - `GET /api/meal-tracker/daily/{YYYY-MM-DD}`, `PUT /api/meal-tracker/daily/{YYYY-MM-DD}`
 - `GET /api/pantry?date=YYYY-MM-DD`, `POST /api/pantry`, `DELETE /api/pantry/{batchId}`
+- `GET /api/medicines?date=YYYY-MM-DD`, `POST /api/medicines`, `PATCH /api/medicines/{medicineId}`, `DELETE /api/medicines/{medicineId}`, `POST /api/medicines/{medicineId}/doses`
 - `POST /api/extract-reel` with `{"url":"https://www.instagram.com/reel/SHORTCODE/"}`
 - `POST /api/import-json` as multipart form field `file`; poll `GET /api/import-json/{importId}` for status
 - `GET /api/health`
@@ -48,5 +49,7 @@ Extracted recipes are tagged with a meal type (breakfast, lunch, dinner, snack, 
 The Meal Tracker stores an adult user's profile and daily dish/ingredient/water logs in MongoDB, scoped to that user and local calendar date. Daily targets use Mifflin–St Jeor with an activity multiplier and a modest 300 kcal goal adjustment. Macro targets use body-weight-based protein (0.8 g/kg for sedentary maintenance, 1.8 g/kg for non-sedentary or gain goals, 2.0 g/kg for fat loss), 27.5% of calories for fat, remaining calories for carbohydrates, and 14 g fiber per 1,000 kcal. Water target is 32.5 ml/kg (the midpoint of 30–35 ml/kg), with 250 ml per tracked cup. Gemini estimates calories, protein, carbohydrates, fat, and fiber for each entered ingredient quantity. These general nutrition and hydration estimates are approximate and are not medical advice.
 
 Pantry stock is stored as dated purchase batches, with optional category and shelf-life metadata. Mass and volume units are normalized (for example, kg to g and L to ml). The Pantry page shows purchases for the selected date and current remaining stock. Saving a meal deducts matching ingredient quantities from the oldest eligible batches; changing or removing a logged dish restores its prior batch allocations before recalculating. Ingredient matching requires a normalized name and compatible normalized unit, and insufficient stock is reported without blocking the meal log. Meal/pantry reconciliation uses MongoDB transactions, so use MongoDB Atlas or another replica-set deployment.
+
+Medicine schedules are scoped to the signed-in user and saved in MongoDB. Each medicine can repeat every N gap days, specify a daily dose count and food timing, and include a start date and dosage note. The daily checklist advances one dose per tap, stores progress by medicine and date, and marks a medicine complete only after all of that day's doses are recorded.
 
 The JSON import queue and its progress are held in application memory and run as FastAPI background tasks. Run one app process/instance when using this queue; use a durable external task queue before scaling horizontally or requiring recovery across restarts.
