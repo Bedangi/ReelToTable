@@ -191,6 +191,10 @@
           aria-label="Medicines" title="Medicines" aria-current="false" class="theme-surface-alt flex items-center gap-2 px-2.5 py-2 text-xs lg:text-sm font-semibold transition app-nav-link rounded-xl whitespace-nowrap">
           <i class="fa-solid fa-pills"></i><span class="hidden lg:inline">Medicines</span>
         </button>
+        <button type="button" data-app-page="history" onclick="navigateAppPage('history')"
+          aria-label="History" title="History" aria-current="false" class="theme-surface-alt flex items-center gap-2 px-2.5 py-2 text-xs lg:text-sm font-semibold transition app-nav-link rounded-xl whitespace-nowrap">
+          <i class="fa-solid fa-calendar-days"></i><span class="hidden lg:inline">History</span>
+        </button>
       </nav>
 
       <!-- Right Action Buttons -->
@@ -239,6 +243,10 @@
         <button type="button" data-app-page="medicines" onclick="navigateAppPage('medicines')"
           aria-current="false" class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition theme-surface-alt app-nav-link rounded-xl">
           <i class="w-5 text-center fa-solid fa-pills"></i><span>Medicines</span>
+        </button>
+        <button type="button" data-app-page="history" onclick="navigateAppPage('history')"
+          aria-current="false" class="flex items-center gap-3 px-3 py-3 text-sm font-semibold text-left transition theme-surface-alt app-nav-link rounded-xl">
+          <i class="w-5 text-center fa-solid fa-calendar-days"></i><span>History</span>
         </button>
       </nav>
     </aside>
@@ -630,19 +638,9 @@
       </section>
 
       <section id="medicines-page" class="hidden space-y-6">
-        <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            
-            <h1 class="mt-3 text-3xl font-bold tracking-tight theme-heading sm:text-4xl">Medicines</h1>
-            <p id="medicines-current-date" class="mt-1 theme-text-secondary"></p>
-          </div>
-          <div class="flex items-center gap-3 p-3 border theme-surface theme-border rounded-2xl">
-            <span class="flex items-center justify-center text-lg w-11 h-11 rounded-xl theme-accent-soft"><i class="fa-solid fa-check-double"></i></span>
-            <div>
-              <p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">Today's progress</p>
-              <p id="medicines-progress" class="font-bold theme-heading">0 of 0 doses taken</p>
-            </div>
-          </div>
+        <div>
+          <h1 class="text-3xl font-bold tracking-tight theme-heading sm:text-4xl">Medicines</h1>
+          <p id="medicines-current-date" class="mt-1 theme-text-secondary"></p>
         </div>
 
         <section class="overflow-hidden border theme-surface theme-border rounded-2xl">
@@ -726,6 +724,110 @@
           </button>
           <div id="all-medicines-content" class="grid grid-cols-1 gap-3 p-3 border-t theme-border sm:grid-cols-2 sm:p-4"></div>
         </section>
+      </section>
+
+      <section id="history-page" class="hidden space-y-6">
+        <header class="flex items-start justify-between gap-2 sm:items-end sm:gap-4">
+          <div class="min-w-0">
+            <h1 class="mt-0 text-2xl font-bold tracking-tight theme-heading sm:mt-3 sm:text-4xl">History</h1>
+          </div>
+          <div class="flex flex-shrink-0 items-center gap-1 sm:gap-2">
+            <button type="button" onclick="shiftHistoryDate(-1)" aria-label="Previous day"
+              class="flex items-center justify-center w-9 h-9 border theme-border theme-surface rounded-xl hover:opacity-80 sm:w-11 sm:h-11">
+              <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+            </button>
+            <button id="history-date-toggle" type="button" onclick="toggleHistoryCalendar()" aria-expanded="false" aria-controls="history-calendar"
+              class="flex items-center gap-2 px-2 py-1.5 border theme-border theme-surface rounded-xl text-left hover:opacity-80 sm:gap-3 sm:px-4 sm:py-2.5">
+              <span class="flex items-center justify-center w-8 h-8 rounded-xl theme-accent-soft sm:w-10 sm:h-10"><i class="fa-regular fa-calendar"></i></span>
+              <span><span class="block text-[9px] font-bold tracking-wide uppercase theme-text-muted sm:text-[10px]">Select date</span><span id="history-selected-date-label" class="block text-[11px] font-bold theme-heading whitespace-nowrap sm:text-sm"></span></span>
+            </button>
+            <button type="button" onclick="shiftHistoryDate(1)" aria-label="Next day"
+              class="flex items-center justify-center w-9 h-9 border theme-border theme-surface rounded-xl hover:opacity-80 sm:w-11 sm:h-11">
+              <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+            </button>
+          </div>
+        </header>
+
+        <section id="history-calendar" class="hidden overflow-hidden border theme-border theme-surface rounded-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3 border-b theme-border theme-surface-alt sm:p-4 sm:px-6">
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="shiftHistoryWeek(-1)" aria-label="Previous week"
+                class="flex items-center justify-center w-9 h-9 border theme-border theme-surface rounded-xl"><i class="fa-solid fa-chevron-left"></i></button>
+              <h2 id="history-calendar-week" class="text-sm font-bold theme-heading sm:text-base"></h2>
+              <button id="history-next-week" type="button" onclick="shiftHistoryWeek(1)" aria-label="Next week"
+                class="flex items-center justify-center w-9 h-9 border theme-border theme-surface rounded-xl"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="jumpHistoryToToday()" class="px-3 py-2 text-xs font-semibold border theme-border theme-surface rounded-xl sm:px-4 sm:text-sm">Today</button>
+              <button type="button" onclick="toggleHistoryCalendar(false)" class="px-2 py-2 text-xs theme-text-secondary sm:px-3 sm:text-sm">Close</button>
+            </div>
+          </div>
+          <div class="p-2 sm:p-4">
+            <div id="history-calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 px-1 pt-3">
+              <span class="inline-flex items-center gap-1 text-[10px] theme-text-secondary"><i class="fa-solid fa-fire text-emerald-600"></i>Goal met</span>
+              <span class="inline-flex items-center gap-1 text-[10px] theme-text-secondary"><i class="fa-solid fa-fire text-rose-500"></i>Over goal</span>
+              <span class="inline-flex items-center gap-1 text-[10px] theme-text-secondary"><i class="fa-solid fa-basket-shopping text-sky-600"></i>Groceries</span>
+              <span class="inline-flex items-center gap-1 text-[10px] theme-text-secondary"><i class="fa-solid fa-pills text-emerald-600"></i>Medicines complete</span>
+              <span class="inline-flex items-center gap-1 text-[10px] theme-text-secondary"><i class="fa-solid fa-pills text-amber-600"></i>Missed dose</span>
+            </div>
+            <p id="history-calendar-error" role="status" class="hidden mt-3 text-sm text-red-600"></p>
+          </div>
+        </section>
+
+        <p id="history-load-error" role="alert" class="hidden p-4 text-sm text-red-600 border border-red-300 rounded-xl"></p>
+        <div id="history-details" class="space-y-4">
+          <section class="overflow-hidden border theme-surface theme-border rounded-2xl">
+            <button id="history-summary-toggle" type="button" onclick="toggleHistorySection('summary')" aria-expanded="false" aria-controls="history-summary-content"
+              class="flex items-center w-full gap-3 p-4 text-left sm:p-6">
+              <span class="flex items-center justify-center text-lg w-11 h-11 rounded-xl theme-accent-soft"><i class="fa-solid fa-chart-pie"></i></span>
+              <span class="flex-1 min-w-0">
+                <span class="block text-[10px] font-bold tracking-wide uppercase" style="color:var(--accent)">Selected day</span>
+                <span id="history-summary-date" class="block text-xl font-bold theme-heading sm:text-2xl"></span>
+                <span id="history-summary-badges" class="flex flex-wrap gap-2 mt-2"></span>
+              </span>
+              <i id="history-summary-chevron" class="fa-solid fa-chevron-down theme-text-muted"></i>
+            </button>
+            <div id="history-summary-content" class="hidden p-4 space-y-3 border-t theme-border sm:p-6">
+              <div id="history-calorie-summary" class="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4 theme-surface-alt rounded-2xl"></div>
+              <div id="history-water-summary" class="p-4 theme-surface-alt rounded-2xl"></div>
+              <div id="history-macros-summary" class="grid grid-cols-2 gap-3 sm:grid-cols-4"></div>
+            </div>
+          </section>
+
+          <section class="overflow-hidden border theme-surface theme-border rounded-2xl">
+            <button id="history-meals-toggle" type="button" onclick="toggleHistorySection('meals')" aria-expanded="false" aria-controls="history-meals-content"
+              class="flex items-center w-full gap-3 p-4 text-left sm:p-5">
+              <span class="flex items-center justify-center w-10 h-10 rounded-xl theme-accent-soft"><i class="fa-solid fa-bowl-food"></i></span>
+              <span class="flex-1 min-w-0"><span class="block text-lg font-bold theme-heading">Meals Logged</span></span>
+              <span id="history-meals-count" class="px-2.5 py-1 text-xs font-bold rounded-full theme-accent-soft"></span>
+              <i id="history-meals-chevron" class="fa-solid fa-chevron-down theme-text-muted"></i>
+            </button>
+            <div id="history-meals-content" class="hidden p-4 space-y-3 border-t theme-border"></div>
+          </section>
+
+          <section class="overflow-hidden border theme-surface theme-border rounded-2xl">
+            <button id="history-medicines-toggle" type="button" onclick="toggleHistorySection('medicines')" aria-expanded="false" aria-controls="history-medicines-content"
+              class="flex items-center w-full gap-3 p-4 text-left sm:p-5">
+              <span class="flex items-center justify-center w-10 h-10 rounded-xl theme-accent-soft"><i class="fa-solid fa-pills"></i></span>
+              <span class="flex-1 min-w-0"><span class="block text-lg font-bold theme-heading">Medicines</span></span>
+              <span id="history-medicines-count" class="px-2.5 py-1 text-xs font-bold rounded-full theme-accent-soft"></span>
+              <i id="history-medicines-chevron" class="fa-solid fa-chevron-down theme-text-muted"></i>
+            </button>
+            <div id="history-medicines-content" class="hidden p-4 space-y-3 border-t theme-border"></div>
+          </section>
+
+          <section class="overflow-hidden border theme-surface theme-border rounded-2xl">
+            <button id="history-groceries-toggle" type="button" onclick="toggleHistorySection('groceries')" aria-expanded="false" aria-controls="history-groceries-content"
+              class="flex items-center w-full gap-3 p-4 text-left sm:p-5">
+              <span class="flex items-center justify-center w-10 h-10 rounded-xl text-sky-700 bg-sky-100"><i class="fa-solid fa-basket-shopping"></i></span>
+              <span class="flex-1 min-w-0"><span class="block text-lg font-bold theme-heading">Groceries Bought</span></span>
+              <span id="history-groceries-count" class="px-2.5 py-1 text-xs font-bold text-sky-700 bg-sky-100 rounded-full"></span>
+              <i id="history-groceries-chevron" class="fa-solid fa-chevron-down theme-text-muted"></i>
+            </button>
+            <div id="history-groceries-content" class="hidden p-4 space-y-3 border-t theme-border"></div>
+          </section>
+        </div>
       </section>
     </main>
   </div>
@@ -1182,12 +1284,20 @@
     let mealDishEstimate = null;
     let medicines = [];
     let todayMedicineChecklist = [];
-    let medicineDosesCompleted = 0;
-    let medicineDosesTotal = 0;
     let editingMedicineId = null;
     const pendingMedicineDoseIds = new Set();
     let allMedicinesExpanded = false;
     let addMedicineExpanded = false;
+    let historySelectedDate = formatLocalDate();
+    let historyCalendarWeekStart = new Date();
+    let historyCalendarOpen = false;
+    let historyMonthData = {};
+    let historySectionExpanded = {
+      summary: false,
+      meals: false,
+      medicines: false,
+      groceries: false
+    };
 
     async function apiRequest(path, options = {}) {
       let response;
@@ -1520,18 +1630,19 @@
     }
 
     function navigateAppPage(page) {
-      if (["meal-tracker", "pantry", "medicines"].includes(page) && !currentUser) {
-        const pageName = page === "pantry" ? "pantry" : page === "medicines" ? "medicines" : "meal tracker";
+      if (["meal-tracker", "pantry", "medicines", "history"].includes(page) && !currentUser) {
+        const pageName = page === "pantry" ? "pantry" : page === "medicines" ? "medicines" : page === "history" ? "history" : "meal tracker";
         showToast(`Sign in to open your ${pageName}.`);
         openModal("auth-modal");
         return;
       }
-      if (!["dashboard", "meal-tracker", "pantry", "medicines"].includes(page)) return;
+      if (!["dashboard", "meal-tracker", "pantry", "medicines", "history"].includes(page)) return;
       activeAppPage = page;
       document.getElementById("dashboard-page").classList.toggle("hidden", page !== "dashboard");
       document.getElementById("meal-tracker-page").classList.toggle("hidden", page !== "meal-tracker");
       document.getElementById("pantry-page").classList.toggle("hidden", page !== "pantry");
       document.getElementById("medicines-page").classList.toggle("hidden", page !== "medicines");
+      document.getElementById("history-page").classList.toggle("hidden", page !== "history");
       document.querySelectorAll(".app-nav-link").forEach(button => {
         const active = button.dataset.appPage === page;
         button.classList.toggle("theme-accent-bg", active);
@@ -1546,6 +1657,9 @@
       }
       if (page === "medicines") {
         loadMedicinesData().catch(error => showToast(error.message));
+      }
+      if (page === "history") {
+        loadHistoryData().catch(error => showToast(error.message));
       }
       if (window.matchMedia("(max-width: 767px)").matches) {
         document.getElementById("app-sidebar").classList.add("hidden");
@@ -1853,8 +1967,6 @@
       pantryAvailableItems = [];
       medicines = [];
       todayMedicineChecklist = [];
-      medicineDosesCompleted = 0;
-      medicineDosesTotal = 0;
       editingMedicineId = null;
       pendingMedicineDoseIds.clear();
       mealGroupOpenState = {};
@@ -2061,8 +2173,6 @@
         weekday: "long", year: "numeric", month: "long", day: "numeric"
       });
       document.getElementById("medicine-start-date").value ||= today;
-      document.getElementById("medicines-progress").textContent =
-        `${medicineDosesCompleted} of ${medicineDosesTotal} doses taken today`;
       const dueCount = todayMedicineChecklist.length;
       document.getElementById("medicines-due-count").textContent =
         `${dueCount} medicine${dueCount === 1 ? "" : "s"} due`;
@@ -2083,16 +2193,317 @@
       if (!currentUser) {
         medicines = [];
         todayMedicineChecklist = [];
-        medicineDosesCompleted = 0;
-        medicineDosesTotal = 0;
       } else {
         const result = await apiRequest(`/api/medicines?date=${encodeURIComponent(formatLocalDate())}`);
         medicines = result.medicines || [];
         todayMedicineChecklist = result.todayChecklist || [];
-        medicineDosesCompleted = Number(result.completedDoses || 0);
-        medicineDosesTotal = Number(result.totalDoses || 0);
       }
       renderMedicines();
+    }
+
+    function historyDateObject(dateText = historySelectedDate) {
+      return new Date(`${dateText}T12:00:00`);
+    }
+
+    function startOfHistoryWeek(date) {
+      const weekStart = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12);
+      weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+      return weekStart;
+    }
+
+    function historyMonthKey(date = historyCalendarWeekStart) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function historyDayLabel(dateText, options = { weekday: "long", year: "numeric", month: "long", day: "numeric" }) {
+      return historyDateObject(dateText).toLocaleDateString(undefined, options);
+    }
+
+    function resetHistorySections() {
+      historySectionExpanded = {
+        summary: false,
+        meals: false,
+        medicines: false,
+        groceries: false
+      };
+      renderHistorySectionsExpandedState();
+    }
+
+    function renderHistorySectionsExpandedState() {
+      ["summary", "meals", "medicines", "groceries"].forEach(section => {
+        const expanded = Boolean(historySectionExpanded[section]);
+        const content = document.getElementById(`history-${section}-content`);
+        const toggle = document.getElementById(`history-${section}-toggle`);
+        const chevron = document.getElementById(`history-${section}-chevron`);
+        if (!content || !toggle || !chevron) return;
+        content.classList.toggle("hidden", !expanded);
+        toggle.setAttribute("aria-expanded", String(expanded));
+        chevron.className = `fa-solid ${expanded ? "fa-chevron-up" : "fa-chevron-down"} theme-text-muted`;
+      });
+    }
+
+    function toggleHistorySection(section) {
+      if (!Object.prototype.hasOwnProperty.call(historySectionExpanded, section)) return;
+      historySectionExpanded[section] = !historySectionExpanded[section];
+      renderHistorySectionsExpandedState();
+    }
+
+    function toggleHistoryCalendar(forceState = null) {
+      historyCalendarOpen = forceState === null ? !historyCalendarOpen : Boolean(forceState);
+      document.getElementById("history-calendar").classList.toggle("hidden", !historyCalendarOpen);
+      document.getElementById("history-date-toggle").setAttribute("aria-expanded", String(historyCalendarOpen));
+      if (historyCalendarOpen) loadHistoryMonth().catch(error => {
+        const errorElement = document.getElementById("history-calendar-error");
+        errorElement.textContent = error.message;
+        errorElement.classList.remove("hidden");
+      });
+    }
+
+    function renderHistoryCalendar() {
+      const weekEnd = new Date(historyCalendarWeekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      const startYear = historyCalendarWeekStart.getFullYear();
+      const endYear = weekEnd.getFullYear();
+      const startMonth = historyCalendarWeekStart.toLocaleDateString(undefined, { month: "short" });
+      const endMonth = weekEnd.toLocaleDateString(undefined, { month: "short" });
+      const startDay = historyCalendarWeekStart.getDate();
+      const endDay = weekEnd.getDate();
+      const weekLabel = startYear !== endYear
+        ? `${startMonth} ${startDay}, ${startYear} – ${endMonth} ${endDay}, ${endYear}`
+        : startMonth === endMonth
+          ? `${startMonth} ${startDay} – ${endDay}, ${endYear}`
+          : `${startMonth} ${startDay} – ${endMonth} ${endDay}, ${endYear}`;
+      document.getElementById("history-calendar-week").textContent = weekLabel;
+      const currentWeekStart = startOfHistoryWeek(historyDateObject(formatLocalDate()));
+      const isCurrentOrFutureWeek = historyCalendarWeekStart >= currentWeekStart;
+      document.getElementById("history-next-week").disabled = isCurrentOrFutureWeek;
+      document.getElementById("history-next-week").classList.toggle("opacity-40", isCurrentOrFutureWeek);
+      let html = "";
+      for (let offset = 0; offset < 7; offset++) {
+        const date = new Date(historyCalendarWeekStart);
+        date.setDate(date.getDate() + offset);
+        const dateText = `${historyMonthKey(date)}-${String(date.getDate()).padStart(2, "0")}`;
+        const marker = historyMonthData[dateText] || {};
+        const selected = dateText === historySelectedDate;
+        const isToday = dateText === formatLocalDate();
+        const dots = [];
+        if (marker.calorieStatus === "met") dots.push('<i class="fa-solid fa-fire text-emerald-600" title="Calorie goal met"></i>');
+        if (marker.calorieStatus === "over") dots.push('<i class="fa-solid fa-fire text-rose-500" title="Over calorie goal"></i>');
+        if (marker.groceryCount > 0) dots.push('<i class="fa-solid fa-basket-shopping text-sky-600" title="Groceries bought"></i>');
+        if (marker.medicineStatus === "complete") dots.push('<i class="fa-solid fa-pills text-emerald-600" title="All medicines taken"></i>');
+        if (marker.medicineStatus === "missed") dots.push('<i class="fa-solid fa-pills text-amber-600" title="Missed medicine dose"></i>');
+        if (marker.medicineStatus === "in_progress") dots.push('<i class="fa-solid fa-pills text-sky-600" title="Medicine doses in progress"></i>');
+        const weekday = date.toLocaleDateString(undefined, { weekday: "short" });
+        html += `
+          <button type="button" onclick="selectHistoryDate('${dateText}')" aria-label="${historyDayLabel(dateText)}${dots.length ? ", activity recorded" : ""}"
+            aria-pressed="${selected}" class="flex min-w-0 min-h-16 flex-col items-center justify-between p-1 text-center transition border rounded-xl sm:min-h-20 sm:p-2 ${selected ? "border-2 shadow-sm" : "theme-border"} ${selected ? "theme-surface" : "theme-surface-alt"}"
+            style="${selected ? "border-color:var(--accent)" : ""}">
+            <span class="text-[9px] font-bold uppercase theme-text-muted sm:text-[10px]">${weekday}</span>
+            <span class="flex items-center justify-center w-7 h-7 text-xs font-bold rounded-full ${isToday ? "theme-accent-bg" : "theme-heading"}">${date.getDate()}</span>
+            <span class="flex h-3 items-center justify-center gap-1 text-[9px]">${dots.join("")}</span>
+          </button>`;
+      }
+      document.getElementById("history-calendar-grid").innerHTML = html;
+    }
+
+    async function loadHistoryMonth() {
+      const errorElement = document.getElementById("history-calendar-error");
+      errorElement.classList.add("hidden");
+      const monthKeys = [...new Set(Array.from({ length: 7 }, (_, offset) => {
+        const date = new Date(historyCalendarWeekStart);
+        date.setDate(date.getDate() + offset);
+        return historyMonthKey(date);
+      }))];
+      const results = await Promise.all(monthKeys.map(month =>
+        apiRequest(`/api/history/month?month=${encodeURIComponent(month)}&today=${encodeURIComponent(formatLocalDate())}`)
+      ));
+      historyMonthData = Object.assign({}, ...results.map(result => result.days || {}));
+      renderHistoryCalendar();
+    }
+
+    function renderHistoryBadges(day, overview) {
+      const badges = [];
+      if (overview.calorieStatus === "met") {
+        badges.push('<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-100 rounded-full"><i class="fa-solid fa-fire"></i>Calorie Goal Met</span>');
+      } else if (overview.calorieStatus === "over") {
+        badges.push('<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-100 rounded-full"><i class="fa-solid fa-fire"></i>Over Calorie Goal</span>');
+      }
+      if (overview.groceryCount > 0) {
+        badges.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-700 bg-sky-100 rounded-full"><i class="fa-solid fa-basket-shopping"></i>${overview.groceryCount} ${overview.groceryCount === 1 ? "Grocery" : "Groceries"} Bought</span>`);
+      } else {
+        badges.push('<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold theme-text-muted theme-surface-alt rounded-full"><i class="fa-solid fa-basket-shopping"></i>No Groceries Bought</span>');
+      }
+      if (day.medicineSummary.totalDoses > 0) {
+        if (day.medicineSummary.status === "complete") {
+          badges.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-100 rounded-full"><i class="fa-solid fa-pills"></i>All Medicines Taken (${day.medicineSummary.dosesTaken}/${day.medicineSummary.totalDoses})</span>`);
+        } else if (day.medicineSummary.status === "missed") {
+          badges.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-800 bg-amber-100 rounded-full"><i class="fa-solid fa-pills"></i>Missed Dose (${day.medicineSummary.dosesTaken}/${day.medicineSummary.totalDoses})</span>`);
+        } else {
+          badges.push(`<span class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-sky-800 bg-sky-100 rounded-full"><i class="fa-solid fa-pills"></i>Doses In Progress (${day.medicineSummary.dosesTaken}/${day.medicineSummary.totalDoses})</span>`);
+        }
+      }
+      return badges.join("");
+    }
+
+    function renderHistoryDay(day) {
+      const meal = day.mealLog;
+      const overview = historyMonthData[day.date] || {};
+      const calorieDifference = meal.calorieDifference;
+      
+      document.getElementById("history-selected-date-label").textContent =
+        historyDayLabel(day.date, { year: "numeric", month: "short", day: "numeric" });
+      document.getElementById("history-summary-date").textContent = historyDayLabel(day.date);
+      document.getElementById("history-summary-badges").innerHTML = renderHistoryBadges(day, overview);
+
+      const targetText = meal.calorieGoalKcal == null ? "Not set" : `${Number(meal.calorieGoalKcal).toLocaleString()} kcal`;
+      const consumedText = `${Number(meal.caloriesConsumed || 0).toLocaleString()} kcal`;
+      let differenceText = "No target";
+      if (calorieDifference !== null && calorieDifference !== undefined) {
+        differenceText = calorieDifference >= 0
+          ? `${Number(calorieDifference).toLocaleString()} kcal left`
+          : `${Math.abs(Number(calorieDifference)).toLocaleString()} kcal over`;
+      }
+      document.getElementById("history-calorie-summary").innerHTML = `
+        <div><p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">Target</p><p class="mt-1 font-bold theme-heading">${targetText}</p></div>
+        <div><p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">Consumed</p><p class="mt-1 font-bold" style="color:var(--accent)">${consumedText}</p></div>
+        <div><p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">Difference</p><p class="mt-1 font-bold ${calorieDifference >= 0 ? "text-emerald-700" : "text-rose-600"}">${differenceText}</p></div>
+        <div><p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">Meals</p><p class="mt-1 font-bold theme-heading">${Number(meal.dishCount)} dish${meal.dishCount === 1 ? "" : "es"}</p></div>`;
+
+      const waterTarget = Number(meal.waterTargetMl || 0);
+      const waterConsumed = Number(meal.waterMl || 0);
+      const waterPercent = waterTarget ? Math.min(100, Math.round(waterConsumed / waterTarget * 100)) : 0;
+      document.getElementById("history-water-summary").innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div><p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">Water intake</p><p class="mt-1 font-bold theme-heading">${waterConsumed.toLocaleString()} ml${waterTarget ? ` / ${waterTarget.toLocaleString()} ml` : ""}</p></div>
+          <span class="text-xs font-semibold theme-text-secondary">${waterTarget ? `${waterPercent}%` : "Target not set"}</span>
+        </div>
+        <div class="h-2 mt-3 overflow-hidden rounded-full bg-black/10"><div class="h-full transition-all rounded-full bg-sky-500" style="width:${waterPercent}%"></div></div>`;
+
+      const macroRows = [
+        ["proteinG", "Protein", "g"],
+        ["carbohydratesG", "Carbs", "g"],
+        ["totalFatG", "Fat", "g"],
+        ["fiberG", "Fiber", "g"]
+      ];
+      document.getElementById("history-macros-summary").innerHTML = macroRows.map(([key, label, unit]) => {
+        const consumed = Number(meal.macros[key] || 0);
+        const target = Number(meal.nutritionTargets?.[key] || 0);
+        const percent = target ? Math.min(100, consumed / target * 100) : 0;
+        return `<div class="p-3 border theme-border theme-surface-alt rounded-xl">
+          <div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold">${label}</span><span class="text-[11px] theme-text-secondary">${consumed.toFixed(1)}${target ? ` / ${target.toFixed(1)}` : ""} ${unit}</span></div>
+          <div class="h-1.5 mt-2 overflow-hidden rounded-full bg-black/10"><div class="h-full rounded-full" style="width:${percent}%;background:var(--accent)"></div></div>
+        </div>`;
+      }).join("");
+
+      const dishes = meal.dishes || [];
+      document.getElementById("history-meals-count").textContent =
+        `${dishes.length} ${dishes.length === 1 ? "dish" : "dishes"}`;
+      document.getElementById("history-meals-content").innerHTML = dishes.length
+        ? dishes.map(dish => `
+          <article class="p-4 border theme-border theme-surface rounded-2xl">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div><p class="text-[10px] font-bold tracking-wide uppercase theme-text-muted">${escapeHtml(dish.mealType || "Meal")}</p><h3 class="font-bold theme-heading">${escapeHtml(dish.name)}</h3></div>
+              <span class="px-3 py-1 text-xs font-bold rounded-full theme-accent-soft">${Number(dish.totalKcal || 0).toLocaleString()} kcal</span>
+            </div>
+            <p class="mt-1 text-xs theme-text-secondary">Protein ${sumDishMacro(dish, "proteinG")}g · Carbs ${sumDishMacro(dish, "carbohydratesG")}g · Fat ${sumDishMacro(dish, "totalFatG")}g · Fiber ${sumDishMacro(dish, "fiberG")}g</p>
+            <div class="mt-3 divide-y rounded-xl theme-surface-alt theme-border">
+              ${(dish.ingredients || []).map(ingredient => `<div class="flex items-center justify-between gap-3 px-3 py-2 text-xs"><span>${escapeHtml(ingredient.name)}</span><span class="shrink-0 theme-text-secondary">${Number(ingredient.quantity).toLocaleString()} ${escapeHtml(ingredient.unit)} · ${Number(ingredient.calories || 0).toLocaleString()} kcal</span></div>`).join("")}
+            </div>
+          </article>`).join("")
+        : `<p class="p-6 text-sm text-center theme-text-muted theme-surface-alt rounded-xl">No meals were logged on this day.</p>`;
+
+      const medicineSummary = day.medicineSummary;
+      document.getElementById("history-medicines-count").textContent =
+        `${medicineSummary.dosesTaken} / ${medicineSummary.totalDoses} doses`;
+      document.getElementById("history-medicines-content").innerHTML = medicineSummary.medicines.length
+        ? medicineSummary.medicines.map(medicine => {
+          const complete = medicine.dosesTaken >= medicine.timesPerDay;
+          return `<article class="flex items-center gap-3 p-4 border theme-border theme-surface-alt rounded-xl">
+            <span class="flex items-center justify-center w-8 h-8 rounded-lg ${complete ? "text-emerald-700 bg-emerald-100" : "text-amber-700 bg-amber-100"}"><i class="fa-solid ${complete ? "fa-check" : "fa-pills"}"></i></span>
+            <div class="flex-1 min-w-0"><p class="font-bold theme-heading ${complete ? "line-through opacity-60" : ""}">${escapeHtml(medicine.name)}</p><p class="text-xs theme-text-secondary">${medicineFoodTimingLabel(medicine.foodTiming)}${medicine.dosageNote ? ` · ${escapeHtml(medicine.dosageNote)}` : ""}</p></div>
+            <span class="shrink-0 px-2.5 py-1 text-xs font-bold rounded-lg theme-accent-soft">${medicine.dosesTaken}/${medicine.timesPerDay}</span>
+          </article>`;
+        }).join("")
+        : `<p class="p-6 text-sm text-center theme-text-muted theme-surface-alt rounded-xl">No medicines were scheduled on this day.</p>`;
+
+      const groceries = day.groceries || [];
+      document.getElementById("history-groceries-count").textContent =
+        `${groceries.length} ${groceries.length === 1 ? "item" : "items"}`;
+      document.getElementById("history-groceries-content").innerHTML = groceries.length
+        ? groceries.map(item => `<article class="flex items-center justify-between gap-3 p-4 border theme-border theme-surface-alt rounded-xl">
+            <span class="font-semibold theme-heading">${escapeHtml(item.name)}</span>
+            <span class="text-sm font-bold shrink-0 theme-text-secondary">${Number(item.quantity).toLocaleString()} ${escapeHtml(item.unit)}</span>
+          </article>`).join("")
+        : `<p class="p-6 text-sm text-center theme-text-muted theme-surface-alt rounded-xl">No groceries were bought on this date.</p>`;
+      renderHistorySectionsExpandedState();
+    }
+
+    function sumDishMacro(dish, key) {
+      return (dish.ingredients || []).reduce((total, ingredient) => total + Number(ingredient[key] || 0), 0).toFixed(0);
+    }
+
+    async function loadHistoryDay() {
+      const errorElement = document.getElementById("history-load-error");
+      errorElement.classList.add("hidden");
+      const day = await apiRequest(
+        `/api/history/day/${encodeURIComponent(historySelectedDate)}?today=${encodeURIComponent(formatLocalDate())}`
+      );
+      renderHistoryDay(day);
+    }
+
+    async function loadHistoryData() {
+      if (!currentUser) return;
+      if (!historySelectedDate) historySelectedDate = formatLocalDate();
+      const selectedDate = historyDateObject();
+      historyCalendarWeekStart = startOfHistoryWeek(selectedDate);
+      await Promise.all([loadHistoryMonth(), loadHistoryDay()]);
+    }
+
+    async function selectHistoryDate(dateText) {
+      historySelectedDate = dateText;
+      historyCalendarWeekStart = startOfHistoryWeek(historyDateObject(dateText));
+      resetHistorySections();
+      renderHistoryCalendar();
+      try {
+        await Promise.all([loadHistoryMonth(), loadHistoryDay()]);
+      } catch (error) {
+        const errorElement = document.getElementById("history-load-error");
+        errorElement.textContent = error.message;
+        errorElement.classList.remove("hidden");
+      }
+    }
+
+    function shiftHistoryDate(offset) {
+      const nextDate = historyDateObject();
+      nextDate.setDate(nextDate.getDate() + offset);
+      historySelectedDate = formatLocalDate(nextDate);
+      historyCalendarWeekStart = startOfHistoryWeek(nextDate);
+      resetHistorySections();
+      loadHistoryData().catch(error => {
+        const errorElement = document.getElementById("history-load-error");
+        errorElement.textContent = error.message;
+        errorElement.classList.remove("hidden");
+      });
+    }
+
+    function shiftHistoryWeek(offset) {
+      historyCalendarWeekStart.setDate(historyCalendarWeekStart.getDate() + offset * 7);
+      loadHistoryMonth().catch(error => {
+        const errorElement = document.getElementById("history-calendar-error");
+        errorElement.textContent = error.message;
+        errorElement.classList.remove("hidden");
+      });
+    }
+
+    function jumpHistoryToToday() {
+      historySelectedDate = formatLocalDate();
+      historyCalendarWeekStart = startOfHistoryWeek(historyDateObject());
+      resetHistorySections();
+      Promise.all([loadHistoryMonth(), loadHistoryDay()]).catch(error => {
+        const errorElement = document.getElementById("history-load-error");
+        errorElement.textContent = error.message;
+        errorElement.classList.remove("hidden");
+      });
     }
 
     function toggleAllMedicines() {

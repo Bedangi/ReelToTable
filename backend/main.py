@@ -1,4 +1,5 @@
 import asyncio
+import calendar
 import hashlib
 import hmac
 import json
@@ -1452,6 +1453,218 @@ async def record_medicine_dose(
     }
 
 
+def calories_for_meal_log(meal_log: dict) -> float:
+    return round(
+        sum(
+            float(
+                dish.get(
+                    "totalKcal",
+                    sum(float(item.get("calories", 0)) for item in dish.get("ingredients", [])),
+                )
+            )
+            for dish in meal_log.get("dishes", [])
+        ),
+        1,
+    )
+
+
+def calorie_goal_status(consumed: float, target: Optional[float]) -> Optional[str]:
+    if consumed <= 0 or target is None:
+        return None
+    return "met" if consumed <= target else "over"
+
+
+def medicine_progress_for_date(
+    target_date: date, schedules: list[dict], dose_logs: dict[str, int]
+) -> dict:
+    total_doses = 0
+    doses_taken = 0
+    due_medicines = []
+    for medicine in schedules:
+        is_due, _ = medicine_schedule_dates(medicine, target_date)
+        if not is_due:
+            continue
+        medicine_doses = int(medicine["timesPerDay"])
+        taken = min(dose_logs.get(medicine["id"], 0), medicine_doses)
+        total_doses += medicine_doses
+        doses_taken += taken
+        due_medicines.append(
+            {
+                **medicine_public(medicine, target_date),
+                "dosesTaken": taken,
+            }
+        )
+    if not total_doses:
+        status = None
+    elif doses_taken >= total_doses:
+        status = "complete"
+    elif doses_taken:
+        status = "in_progress"
+    else:
+        status = "missed"
+    return {
+        "status": status,
+        "dosesTaken": doses_taken,
+        "totalDoses": total_doses,
+        "medicines": due_medicines,
+    }
+
+
+@app.get("/api/history/month")
+async def get_history_month(
+    month: str = Query(pattern=r"^\d{4}-\d{2}$"),
+    today: Optional[str] = None,
+    user: dict = Depends(authenticated_user),
+) -> dict:
+    try:
+        year, month_number = (int(value) for value in month.split("-", maxsplit=1))
+        month_start = date(year, month_number, 1)
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=422, detail="Month must use YYYY-MM format.") from exc
+    today_date = date.fromisoformat(validate_meal_date(today or date.today().isoformat()))
+    month_end = date(year, month_number, calendar.monthrange(year, month_number)[1])
+    start_text = month_start.isoformat()
+    end_text = month_end.isoformat()
+    user_id = user["id"]
+
+    meal_cursor = mongo_db.meal_logs.find(
+        {"userId": user_id, "date": {"$gte": start_text, "$lte": end_text}}
+    )
+    meal_logs = {item["date"]: item async for item in meal_cursor}
+
+    grocery_cursor = mongo_db.pantry_batches.find(
+        {
+            "userId": user_id,
+            "purchaseDate": {"$gte": start_text, "$lte": end_text},
+        },
+        {"purchaseDate": 1},
+    )
+    grocery_counts: dict[str, int] = {}
+    async for item in grocery_cursor:
+        purchase_date = item["purchaseDate"]
+        grocery_counts[purchase_date] = grocery_counts.get(purchase_date, 0) + 1
+
+    medicine_cursor = mongo_db.medicines.find({"userId": user_id})
+    schedules = [item async for item in medicine_cursor]
+    dose_cursor = mongo_db.medicine_dose_logs.find(
+        {"userId": user_id, "date": {"$gte": start_text, "$lte": end_text}}
+    )
+    doses_by_day: dict[str, dict[str, int]] = {}
+    async for item in dose_cursor:
+        day_logs = doses_by_day.setdefault(item["date"], {})
+        day_logs[item["medicineId"]] = int(item["dosesTaken"])
+
+    profile = user.get("meal_tracker_profile")
+    current_goal = calorie_target(profile) if profile else None
+    days = {}
+    for day_number in range(1, month_end.day + 1):
+        target_date = date(year, month_number, day_number)
+        day_text = target_date.isoformat()
+        meal_log = meal_logs.get(day_text)
+        consumed = calories_for_meal_log(meal_log) if meal_log else 0
+        target_kcal = (
+            meal_log.get("calorieGoalKcal") if meal_log else None
+        ) or (current_goal["targetKcal"] if current_goal else None)
+        calorie_status = calorie_goal_status(consumed, target_kcal)
+        medicine_progress = medicine_progress_for_date(
+            target_date, schedules, doses_by_day.get(day_text, {})
+        )
+        if (
+            medicine_progress["status"] == "missed"
+            and target_date >= today_date
+        ):
+            medicine_progress["status"] = None
+        days[day_text] = {
+            "calorieStatus": calorie_status,
+            "groceryCount": grocery_counts.get(day_text, 0),
+            "medicineStatus": medicine_progress["status"],
+        }
+    return {"month": month, "days": days}
+
+
+@app.get("/api/history/day/{history_date}")
+async def get_history_day(
+    history_date: str,
+    today: Optional[str] = None,
+    user: dict = Depends(authenticated_user),
+) -> dict:
+    history_date = validate_meal_date(history_date)
+    target_date = date.fromisoformat(history_date)
+    today_date = date.fromisoformat(validate_meal_date(today or date.today().isoformat()))
+    user_id = user["id"]
+    meal_log = await mongo_db.meal_logs.find_one(
+        {"userId": user_id, "date": history_date},
+        {"_id": 0},
+    ) or {"date": history_date, "dishes": [], "waterMl": 0}
+    profile = user.get("meal_tracker_profile")
+    current_goal = calorie_target(profile) if profile else None
+    calorie_goal_kcal = meal_log.get("calorieGoalKcal") or (
+        current_goal["targetKcal"] if current_goal else None
+    )
+    nutrition_targets = meal_log.get("nutritionTargets") or (
+        current_goal["nutritionTargets"] if current_goal else None
+    )
+    dishes = meal_log.get("dishes", [])
+    macros = {
+        "proteinG": 0.0,
+        "carbohydratesG": 0.0,
+        "totalFatG": 0.0,
+        "fiberG": 0.0,
+    }
+    for dish in dishes:
+        for ingredient in dish.get("ingredients", []):
+            for field in macros:
+                macros[field] += float(ingredient.get(field, 0))
+    for field in macros:
+        macros[field] = round(macros[field], 1)
+    calories_consumed = calories_for_meal_log(meal_log)
+    calorie_difference = (
+        round(calorie_goal_kcal - calories_consumed, 1)
+        if calorie_goal_kcal is not None
+        else None
+    )
+
+    grocery_cursor = mongo_db.pantry_batches.find(
+        {"userId": user_id, "purchaseDate": history_date}
+    ).sort("createdAt", -1)
+    groceries = [pantry_stock_public(item) async for item in grocery_cursor]
+
+    schedules_cursor = mongo_db.medicines.find({"userId": user_id})
+    schedules = [item async for item in schedules_cursor]
+    dose_cursor = mongo_db.medicine_dose_logs.find(
+        {"userId": user_id, "date": history_date}
+    )
+    doses_by_medicine = {
+        item["medicineId"]: int(item["dosesTaken"])
+        async for item in dose_cursor
+    }
+    medicine_progress = medicine_progress_for_date(
+        target_date, schedules, doses_by_medicine
+    )
+    if (
+        medicine_progress["status"] == "missed"
+        and target_date >= today_date
+    ):
+        medicine_progress["status"] = None
+
+    return {
+        "date": history_date,
+        "mealLog": {
+            "dishes": dishes,
+            "dishCount": len(dishes),
+            "caloriesConsumed": calories_consumed,
+            "calorieGoalKcal": calorie_goal_kcal,
+            "calorieDifference": calorie_difference,
+            "waterMl": int(meal_log.get("waterMl", 0)),
+            "waterTargetMl": nutrition_targets.get("waterMl") if nutrition_targets else None,
+            "macros": macros,
+            "nutritionTargets": nutrition_targets,
+        },
+        "groceries": groceries,
+        "medicineSummary": medicine_progress,
+    }
+
+
 @app.get("/api/meal-tracker/daily/{meal_date}")
 async def get_meal_log(
     meal_date: str, user: dict = Depends(authenticated_user)
@@ -1483,6 +1696,11 @@ async def save_meal_log(
         dishes.append(saved)
     now = utc_now().isoformat()
     user_id = user["id"]
+    daily_calorie_goal = (
+        calorie_target(user["meal_tracker_profile"])
+        if user.get("meal_tracker_profile")
+        else None
+    )
 
     async def reconcile_meal_and_pantry(session) -> list[dict]:
         existing_log = await mongo_db.meal_logs.find_one(
@@ -1514,7 +1732,13 @@ async def save_meal_log(
         await mongo_db.meal_logs.update_one(
             {"userId": user_id, "date": meal_date},
             {
-                "$set": {"dishes": dishes, "waterMl": body.waterMl, "updatedAt": now},
+                "$set": {
+                    "dishes": dishes,
+                    "waterMl": body.waterMl,
+                    "calorieGoalKcal": daily_calorie_goal["targetKcal"] if daily_calorie_goal else None,
+                    "nutritionTargets": daily_calorie_goal["nutritionTargets"] if daily_calorie_goal else None,
+                    "updatedAt": now,
+                },
                 "$setOnInsert": {"userId": user_id, "date": meal_date, "createdAt": now},
             },
             upsert=True,
@@ -1537,6 +1761,7 @@ async def save_meal_log(
         "dishes": dishes,
         "waterMl": body.waterMl,
         "pantryShortages": pantry_shortages,
+        "calorieGoalKcal": daily_calorie_goal["targetKcal"] if daily_calorie_goal else None,
     }
 
 

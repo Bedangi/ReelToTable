@@ -34,6 +34,7 @@ Create a Render Blueprint from `render.yaml`, then set the secret `GEMINI_API_KE
 - `GET /api/meal-tracker/daily/{YYYY-MM-DD}`, `PUT /api/meal-tracker/daily/{YYYY-MM-DD}`
 - `GET /api/pantry?date=YYYY-MM-DD`, `POST /api/pantry`, `DELETE /api/pantry/{batchId}`
 - `GET /api/medicines?date=YYYY-MM-DD`, `POST /api/medicines`, `PATCH /api/medicines/{medicineId}`, `DELETE /api/medicines/{medicineId}`, `POST /api/medicines/{medicineId}/doses`
+- `GET /api/history/month?month=YYYY-MM`, `GET /api/history/day/{YYYY-MM-DD}`
 - `POST /api/extract-reel` with `{"url":"https://www.instagram.com/reel/SHORTCODE/"}`
 - `POST /api/import-json` as multipart form field `file`; poll `GET /api/import-json/{importId}` for status
 - `GET /api/health`
@@ -51,5 +52,7 @@ The Meal Tracker stores an adult user's profile and daily dish/ingredient/water 
 Pantry stock is stored as dated purchase batches, with optional category and shelf-life metadata. Mass and volume units are normalized (for example, kg to g and L to ml). The Pantry page shows purchases for the selected date and current remaining stock. Saving a meal deducts matching ingredient quantities from the oldest eligible batches; changing or removing a logged dish restores its prior batch allocations before recalculating. Ingredient matching requires a normalized name and compatible normalized unit, and insufficient stock is reported without blocking the meal log. Meal/pantry reconciliation uses MongoDB transactions, so use MongoDB Atlas or another replica-set deployment.
 
 Medicine schedules are scoped to the signed-in user and saved in MongoDB. Each medicine can repeat every N gap days, specify a daily dose count and food timing, and include a start date and dosage note. The daily checklist advances one dose per tap, stores progress by medicine and date, and marks a medicine complete only after all of that day's doses are recorded.
+
+History displays a month calendar with daily badges for calorie-goal status, grocery purchases, and medicine completion, plus a selected-day summary of nutrition, meals, medicine doses, and groceries. Daily meal entries store the calorie and macro targets in effect when saved so later profile changes do not rewrite recorded targets; older entries without a target snapshot use the current profile target where available.
 
 The JSON import queue and its progress are held in application memory and run as FastAPI background tasks. Run one app process/instance when using this queue; use a durable external task queue before scaling horizontally or requiring recovery across restarts.
